@@ -1,6 +1,6 @@
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 const exporters = [
   {
@@ -18,7 +18,7 @@ const exporters = [
 ];
 
 export default function ObservabilityPage() {
-  const events = simulatedTelemetry.overview().events;
+  const events = telemetry.overview().events;
 
   return (
     <div className="app-page">
@@ -28,7 +28,6 @@ export default function ObservabilityPage() {
         lede="Backstop emits metrics and an event tail. Forwarding them to a backend is your job; the repository ships a Prometheus alert rule set as a starting point."
       >
         <span className="app-chip">2 exporters</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <div className="app-grid">

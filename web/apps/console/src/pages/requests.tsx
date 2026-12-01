@@ -1,19 +1,18 @@
 import { PageHead } from "@/components/app/PageHead";
 import { RequestsExplorer } from "@/components/app/RequestsExplorer";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function RequestsPage() {
-  const rows = simulatedTelemetry.requests();
+  const rows = telemetry.requests();
 
   return (
     <div className="app-page">
       <PageHead
         eyebrow="Observe"
         title="Requests"
-        lede="Search, filter and sort simulated decisions. Filters are mirrored into the query string so a view can be shared or reloaded."
+        lede="Search, filter and sort enforcement decisions. Filters are mirrored into the query string so a view can be shared or reloaded."
       >
         <span className="app-chip">{rows.length} records</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <RequestsExplorer rows={rows} />

@@ -15,6 +15,7 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { REPO } from "@/lib/content";
 import { CONSOLE_LINKS, CONSOLE_SECTIONS, normalize } from "@/lib/nav";
 import { CommandPalette, CommandPaletteTrigger } from "./CommandPalette";
+import { workspace } from "@/lib/telemetry";
 import { useResolvedTheme } from "@/lib/use-theme";
 import { readReducedMotion } from "@/lib/preferences";
 
@@ -67,8 +68,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="app-workspace">
-          <span>Simulated workspace</span>
-          <strong>local / runtime</strong>
+          <span>{workspace.label}</span>
+          <strong>{workspace.detail}</strong>
         </div>
 
         <nav className="app-nav" aria-label="Console">
@@ -137,10 +138,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="app-top-meta">
             <CommandPaletteTrigger />
             <ThemeToggle />
-            <span className="app-sim">
-              <FlaskConical size={13} aria-hidden="true" />
-              Simulated data
-            </span>
+            {workspace.simulated ? (
+              <span className="app-sim">
+                <FlaskConical size={13} aria-hidden="true" />
+                Simulated data
+              </span>
+            ) : (
+              <span className="app-sim app-sim--live">No adapter</span>
+            )}
             <a className="app-github" href={REPO} rel="noreferrer" aria-label="Backstop on GitHub">
               <Github size={15} aria-hidden="true" />
               <span>GitHub</span>

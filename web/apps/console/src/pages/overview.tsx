@@ -2,11 +2,11 @@ import { BudgetMeters } from "@/components/app/BudgetMeters";
 import { PageHead } from "@/components/app/PageHead";
 import { RequestChart } from "@/components/app/RequestChart";
 import { StatusPill } from "@/components/app/StatusPill";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function OverviewPage() {
   const { kpis, series, budgets, events, providers } =
-    simulatedTelemetry.overview();
+    telemetry.overview();
 
   return (
     <div className="app-page">
@@ -36,11 +36,11 @@ export default function OverviewPage() {
         <section className="app-panel app-panel--chart" aria-labelledby="volume-title">
           <header className="app-panel-head">
             <h2 id="volume-title">Request volume</h2>
-            <span>24 hours · simulated</span>
+            <span>last 24 hours</span>
           </header>
           <RequestChart
             series={series}
-            label="Simulated request volume over the last 24 hours"
+            label="Request volume over the last 24 hours"
           />
         </section>
 
@@ -118,7 +118,7 @@ export default function OverviewPage() {
             ))}
           </ul>
           <p className="app-panel-note">
-            Circuit state is simulated. Backstop wraps the SDK client; it does
+            State above is recorded from enforcement events. Backstop wraps the SDK client; it does
             not proxy provider traffic.
           </p>
         </section>

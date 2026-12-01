@@ -1,10 +1,10 @@
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function ProvidersPage() {
-  const providers = simulatedTelemetry.providers();
-  const breakers = simulatedTelemetry.circuitBreakers();
+  const providers = telemetry.providers();
+  const breakers = telemetry.circuitBreakers();
 
   return (
     <div className="app-page">
@@ -14,7 +14,6 @@ export default function ProvidersPage() {
         lede="The provider clients Backstop can wrap. Health is observed on the transport, not fetched from a provider status page."
       >
         <span className="app-chip">{providers.length} providers</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <div className="app-grid">

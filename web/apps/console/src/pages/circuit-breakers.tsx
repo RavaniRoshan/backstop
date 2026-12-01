@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 const states = [
   {
@@ -22,7 +22,7 @@ const states = [
 ];
 
 export default function CircuitBreakersPage() {
-  const breakers = simulatedTelemetry.circuitBreakers();
+  const breakers = telemetry.circuitBreakers();
 
   return (
     <div className="app-page">
@@ -32,7 +32,6 @@ export default function CircuitBreakersPage() {
         lede="Provider health as seen by the transport. A breaker trips on repeated failures and probes to recover; the state lives with the wrapped client."
       >
         <span className="app-chip">{breakers.length} circuits</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <div className="app-grid">

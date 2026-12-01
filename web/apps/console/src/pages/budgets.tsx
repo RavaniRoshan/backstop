@@ -2,10 +2,10 @@ import { BudgetMeters } from "@/components/app/BudgetMeters";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { formatNumber } from "@/lib/format";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function BudgetsPage() {
-  const budgets = simulatedTelemetry.budgets();
+  const budgets = telemetry.budgets();
   const used = budgets.reduce((total, budget) => total + budget.usedTokens, 0);
   const limit = budgets.reduce((total, budget) => total + budget.limitTokens, 0);
 
@@ -17,7 +17,6 @@ export default function BudgetsPage() {
         lede="Token ceilings per wrapped client, with utilization and exhaustion state. Local to the process unless shared through the optional Redis tier."
       >
         <span className="app-chip">{budgets.length} clients</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <section className="app-kpis" aria-label="Budget totals">

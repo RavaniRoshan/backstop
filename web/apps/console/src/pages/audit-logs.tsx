@@ -1,15 +1,15 @@
 import { PageHead } from "@/components/app/PageHead";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function AuditLogPage() {
-  const rows = simulatedTelemetry.auditLog();
+  const rows = telemetry.auditLog();
 
   return (
     <div className="app-page">
       <PageHead
         eyebrow="Observe"
         title="Audit log"
-        lede="Read-only record of policy and configuration changes in the simulated workspace. This build exposes no write path."
+        lede="Read-only record of policy and configuration changes in this workspace. This build exposes no write path."
       >
         <span className="app-chip">{rows.length} entries</span>
         <span className="app-chip app-chip--warn">Fixture data</span>

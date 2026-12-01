@@ -1,5 +1,5 @@
 import { PageHead } from "@/components/app/PageHead";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 const priorities = [
   {
@@ -20,7 +20,7 @@ const priorities = [
 ];
 
 export default function ConcurrencyPage() {
-  const { kpis } = simulatedTelemetry.overview();
+  const { kpis } = telemetry.overview();
 
   return (
     <div className="app-page">
@@ -30,7 +30,6 @@ export default function ConcurrencyPage() {
         lede="Admission runs inside the process. A concurrency limit bounds in-flight requests, and priority decides which queued call goes next."
       >
         <span className="app-chip">AIMD</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <section className="app-kpis" aria-label="Concurrency metrics">

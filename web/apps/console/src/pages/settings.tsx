@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Switch } from "@base-ui-components/react/switch";
 import { PageHead } from "@/components/app/PageHead";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 import {
   readDensity,
   readReducedMotion,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/preferences";
 
 export default function SettingsPage() {
-  const rows = simulatedTelemetry.settings();
+  const rows = telemetry.settings();
   const [density, setDensityState] = useState<Density>(() => readDensity());
   const [reduced, setReducedState] = useState<boolean>(() => readReducedMotion());
 

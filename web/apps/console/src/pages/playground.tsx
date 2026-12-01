@@ -10,7 +10,6 @@ export default function PlaygroundPage() {
         lede="Move the budget, load and failure sliders to watch admission decisions change. The model is deterministic and runs entirely in your browser."
       >
         <span className="app-chip">Browser model</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <Playground />

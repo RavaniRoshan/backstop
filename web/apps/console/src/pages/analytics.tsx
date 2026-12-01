@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PageHead } from "@/components/app/PageHead";
 import { TrafficChart } from "@/components/app/TrafficChart";
 import { formatNumber } from "@/lib/format";
-import { simulatedTelemetry, type SeriesPoint } from "@/lib/telemetry";
+import { telemetry, type SeriesPoint } from "@/lib/telemetry";
 
 type Range = "24h" | "7d" | "30d";
 
@@ -22,7 +22,7 @@ function summarize(series: SeriesPoint[]) {
 
 export default function AnalyticsPage() {
   const [range, setRange] = useState<Range>("24h");
-  const series = simulatedTelemetry.series(range);
+  const series = telemetry.series(range);
   const { allowed, blocked, total, peak, rate } = summarize(series);
 
   return (
@@ -30,10 +30,9 @@ export default function AnalyticsPage() {
       <PageHead
         eyebrow="Observe"
         title="Analytics"
-        lede="Request volume and the blocked share across the simulated window. Change the range to compare steady state with a burst."
+        lede="Request volume and the blocked share across the selected window. Change the range to compare steady state with a burst."
       >
         <span className="app-chip">Fixture window</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <div className="app-toolbar">
@@ -84,7 +83,7 @@ export default function AnalyticsPage() {
         </header>
         <TrafficChart
           series={series}
-          label={`Simulated request volume for the last ${range}`}
+          label={`Request volume for the last ${range}`}
         />
       </section>
 

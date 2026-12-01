@@ -24,12 +24,15 @@ const routes = [
   "playground",
 ];
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   base: "/",
   resolve: {
     alias: {
       "@": resolve(root, "src"),
+      // The fixture module is only in the graph when building the demo. A live
+      // build resolves this to an empty adapter, so no fixture code is emitted.
+      "@workspace": resolve(root, "src/data", mode === "live" ? "live" : "demo"),
     },
   },
   build: {
@@ -45,4 +48,4 @@ export default defineConfig({
       ),
     },
   },
-});
+}));

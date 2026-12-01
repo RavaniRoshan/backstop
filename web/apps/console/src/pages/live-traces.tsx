@@ -1,9 +1,9 @@
 import { LiveTrace } from "@/components/app/LiveTrace";
 import { PageHead } from "@/components/app/PageHead";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function LiveTracesPage() {
-  const rows = simulatedTelemetry.requests();
+  const rows = telemetry.requests();
 
   return (
     <div className="app-page">
@@ -13,7 +13,6 @@ export default function LiveTracesPage() {
         lede="A deterministic replay of the fixture's request tail. Playback timing is identical on every run, and no provider is contacted."
       >
         <span className="app-chip">Replay</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <LiveTrace rows={rows} />
@@ -38,7 +37,7 @@ export default function LiveTracesPage() {
           </div>
           <div>
             <dt>Latency</dt>
-            <dd>Guardrail time plus the simulated provider call. Real provider latency dominates.</dd>
+            <dd>Guardrail time plus the provider call. Real provider latency dominates.</dd>
           </div>
         </dl>
       </section>

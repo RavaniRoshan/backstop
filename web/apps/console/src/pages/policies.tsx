@@ -1,9 +1,9 @@
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function PoliciesPage() {
-  const rows = simulatedTelemetry.policies();
+  const rows = telemetry.policies();
   const shadow = rows.filter((row) => row.mode === "shadow").length;
 
   return (
@@ -11,7 +11,7 @@ export default function PoliciesPage() {
       <PageHead
         eyebrow="Control"
         title="Policies"
-        lede="Budget, concurrency, circuit and shadow policies attached to the simulated runtime. A policy is a set of checks, not a proxy tier."
+        lede="Budget, concurrency, circuit and shadow policies attached to the runtime. A policy is a set of checks, not a proxy tier."
       >
         <span className="app-chip">{rows.length} policies</span>
         <span className="app-chip app-chip--warn">{shadow} in shadow</span>

@@ -1,38 +1,10 @@
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
-
-const rules = [
-  {
-    id: "budget-exhausted",
-    name: "Budget exhausted",
-    condition: "remaining_tokens == 0",
-    state: "firing",
-    detail: "batch-indexer at its session ceiling",
-  },
-  {
-    id: "blocked-rate",
-    name: "Blocked rate high",
-    condition: "blocked / total > 5% over 15m",
-    state: "pending",
-    detail: "Observed 1.2% in the fixture window",
-  },
-  {
-    id: "circuit-open",
-    name: "Circuit open",
-    condition: "breaker_state == open for 5m",
-    state: "inactive",
-    detail: "No provider is currently tripped",
-  },
-  {
-    id: "retry-storm",
-    name: "Retry amplification",
-    condition: "retries / requests > 1.8",
-    state: "inactive",
-    detail: "Backoff stays inside the transport",
-  },
-];
+import { telemetry } from "@/lib/telemetry";
 
 export default function AlertsPage() {
+  const rules = telemetry.alerts();
+
   return (
     <div className="app-page">
       <PageHead
@@ -41,7 +13,6 @@ export default function AlertsPage() {
         lede="Rules over budget, circuit and rate conditions. The states shown are a fixture; the repository ships a Prometheus rule set you can adapt."
       >
         <span className="app-chip">4 rules</span>
-        <span className="app-chip app-chip--warn">Simulated</span>
       </PageHead>
 
       <section className="app-panel" aria-labelledby="rules-title">

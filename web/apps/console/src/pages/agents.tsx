@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { formatNumber } from "@/lib/format";
-import { simulatedTelemetry } from "@/lib/telemetry";
+import { telemetry } from "@/lib/telemetry";
 
 export default function AgentsPage() {
-  const rows = simulatedTelemetry.agents();
+  const rows = telemetry.agents();
   const tokens = rows.reduce((total, agent) => total + agent.tokens, 0);
   const capped = rows.filter((agent) => agent.status === "capped").length;
 

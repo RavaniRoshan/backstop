@@ -263,6 +263,7 @@
   border: 1px solid var(--violet-wash-line);
   background: var(--badge-accent);
   color: var(--violet-deep);
+  border-radius: var(--app-r-xs);
   font: 500 9.5px/1 var(--font-mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -270,6 +271,12 @@
 
 .app-sim svg {
   color: var(--violet);
+}
+
+.app-sim--live {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
 }
 
 .app-github {
