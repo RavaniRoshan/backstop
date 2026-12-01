@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Select } from "@base-ui-components/react/select";
+import { Dialog } from "@base-ui-components/react/dialog";
 import {
   flexRender,
   getCoreRowModel,
@@ -11,7 +12,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
-import { ChevronDown } from "@backstop/icons";
+import { ChevronDown, X } from "@backstop/icons";
 import { StatusPill } from "./StatusPill";
 import type { Outcome, RequestRow } from "@/lib/telemetry";
 import { formatNumber } from "@/lib/format";
@@ -301,54 +302,69 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
         </div>
       </section>
 
-      <section className="app-panel" aria-live="polite">
-        <header className="app-panel-head">
-          <h2>Decision detail</h2>
-          <span>{row ? row.id : "Select a row"}</span>
-        </header>
+      <Dialog.Root
+        open={row !== null}
+        onOpenChange={(next) => {
+          if (!next) setSelected(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop className="app-theme app-inspector-backdrop" />
+          <Dialog.Popup
+            className="app-theme app-inspector"
+            aria-label="Request decision detail"
+          >
+            <header className="app-inspector-head">
+              <div>
+                <p className="app-eyebrow">Decision</p>
+                <h2 className="mono">{row ? row.id : "Request"}</h2>
+              </div>
+              <Dialog.Close
+                className="app-inspector-close"
+                aria-label="Close decision detail"
+              >
+                <X size={16} aria-hidden="true" />
+              </Dialog.Close>
+            </header>
 
-        {row ? (
-          <dl className="app-detail">
-            <div>
-              <dt>Outcome</dt>
-              <dd>
-                <StatusPill status={row.outcome} />
-              </dd>
-            </div>
-            <div>
-              <dt>Agent</dt>
-              <dd>{row.agent}</dd>
-            </div>
-            <div>
-              <dt>Provider</dt>
-              <dd>
-                {row.provider} · {row.model}
-              </dd>
-            </div>
-            <div>
-              <dt>Policy</dt>
-              <dd className="mono">{row.policy}</dd>
-            </div>
-            <div>
-              <dt>Tokens</dt>
-              <dd className="num">{formatNumber(row.tokens)}</dd>
-            </div>
-            <div>
-              <dt>Latency</dt>
-              <dd className="num">{row.latencyMs} ms</dd>
-            </div>
-            <div className="app-detail-wide">
-              <dt>What happened</dt>
-              <dd>{describe(row)}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="app-panel-note">
-            Choose any row in the table to inspect the decision. Selection does
-            not change the fixture.
-          </p>
-        )}
-      </section>
+            {row ? (
+              <>
+                <dl className="app-detail">
+                  <div>
+                    <dt>Outcome</dt>
+                    <dd>
+                      <StatusPill status={row.outcome} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Agent</dt>
+                    <dd>{row.agent}</dd>
+                  </div>
+                  <div>
+                    <dt>Provider</dt>
+                    <dd>
+                      {row.provider} · {row.model}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Policy</dt>
+                    <dd className="mono">{row.policy}</dd>
+                  </div>
+                  <div>
+                    <dt>Tokens</dt>
+                    <dd className="num">{formatNumber(row.tokens)}</dd>
+                  </div>
+                  <div>
+                    <dt>Latency</dt>
+                    <dd className="num">{row.latencyMs} ms</dd>
+                  </div>
+                </dl>
+                <p className="app-inspector-note">{describe(row)}</p>
+              </>
+            ) : null}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }

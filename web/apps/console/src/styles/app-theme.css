@@ -2014,6 +2014,113 @@
 }
 
 
+/* ---- Inspector drawer -------------------------------------------------- */
+
+.app-inspector-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(2px);
+  transition: opacity var(--app-t-normal) var(--app-ease-out);
+}
+
+.app-inspector-backdrop[data-starting-style],
+.app-inspector-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.app-inspector {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 91;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100vw);
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  border-radius: var(--app-r-dialog) 0 0 var(--app-r-dialog);
+  background: var(--surface);
+  box-shadow: -24px 0 60px -30px rgb(10 14 8 / 0.45);
+  transition:
+    transform var(--app-t-moderate) var(--app-ease-drawer),
+    opacity var(--app-t-normal) var(--app-ease-out);
+}
+
+.app-inspector[data-starting-style],
+.app-inspector[data-ending-style] {
+  transform: translateX(24px);
+  opacity: 0;
+}
+
+.app-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-inspector-head h2 {
+  margin-top: 4px;
+  font: 500 13px/1.3 var(--font-mono);
+  letter-spacing: -0.01em;
+}
+
+.app-inspector-close {
+  display: inline-flex;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-r-control);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    border-color var(--app-t-fast) var(--app-ease-out),
+    color var(--app-t-fast) var(--app-ease-out),
+    transform var(--app-t-fast) var(--app-ease-out);
+}
+
+.app-inspector-close:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.app-inspector-close:active {
+  transform: scale(0.97);
+}
+
+.app-inspector .app-detail {
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 0;
+}
+
+.app-inspector .app-detail > div,
+.app-inspector .app-detail > div:nth-child(3n) {
+  border-right: 0;
+}
+
+.app-inspector .app-detail > div:last-child {
+  border-bottom: 0;
+}
+
+.app-inspector-note {
+  margin: 0;
+  padding: 12px 16px 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 560px) {
+  .app-inspector {
+    border-radius: 0;
+  }
+}
+
 /* ---- Motion ------------------------------------------------------------ */
 
 @keyframes app-marker {
@@ -2234,5 +2341,10 @@
   .app-command-trigger:active,
   .app-select-trigger:active {
     transform: none;
+  }
+
+  .app-inspector,
+  .app-inspector-backdrop {
+    transition-duration: 0.001ms;
   }
 }
