@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipForward } from "@backstop/icons";
+import { toast } from "sonner";
 import { StatusPill } from "@/components/app/StatusPill";
 import { formatNumber } from "@/lib/format";
 import {
@@ -205,6 +206,9 @@ client = Backstop.wrap(
     link.download = "backstop-simulation.json";
     link.click();
     URL.revokeObjectURL(url);
+    toast.success("Simulation exported", {
+      description: "backstop-simulation.json downloaded from this browser.",
+    });
   }
 
   const finished = started >= total;

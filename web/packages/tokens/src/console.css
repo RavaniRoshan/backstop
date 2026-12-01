@@ -35,9 +35,6 @@
   --syntax-num: #7a4c0c;
   --syntax-string: #3a6b4a;
   color-scheme: light;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--ink);
 }
 
 :root[data-theme="dark"] .app-theme {

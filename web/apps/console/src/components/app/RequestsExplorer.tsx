@@ -1,10 +1,21 @@
-
 import { useEffect, useMemo, useState } from "react";
+import { Select } from "@base-ui-components/react/select";
+import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type FilterFn,
+  type SortingState,
+} from "@tanstack/react-table";
+import { toast } from "sonner";
+import { ChevronDown } from "@backstop/icons";
 import { StatusPill } from "./StatusPill";
 import type { Outcome, RequestRow } from "@/lib/telemetry";
 import { formatNumber } from "@/lib/format";
 
-type SortKey = "time" | "tokens" | "latency";
 type Filter = "all" | Outcome;
 
 const filters: { id: Filter; label: string }[] = [
@@ -14,12 +25,76 @@ const filters: { id: Filter; label: string }[] = [
   { id: "circuit_open", label: "Circuit open" },
 ];
 
+const providers: { value: string; label: string }[] = [
+  { value: "all", label: "All providers" },
+  { value: "OpenAI", label: "OpenAI" },
+  { value: "Anthropic", label: "Anthropic" },
+];
+
+const columns: ColumnDef<RequestRow>[] = [
+  {
+    accessorKey: "time",
+    header: "Time",
+    cell: ({ getValue }) => <span className="mono">{getValue<string>()}</span>,
+  },
+  {
+    accessorKey: "id",
+    header: "Request",
+    enableSorting: false,
+    cell: ({ getValue }) => <span className="mono">{getValue<string>()}</span>,
+  },
+  {
+    accessorKey: "agent",
+    header: "Agent",
+    enableSorting: false,
+    cell: ({ getValue }) => <strong>{getValue<string>()}</strong>,
+  },
+  {
+    accessorKey: "provider",
+    header: "Provider",
+    enableSorting: false,
+  },
+  {
+    accessorKey: "policy",
+    header: "Policy",
+    enableSorting: false,
+    cell: ({ getValue }) => <span className="mono">{getValue<string>()}</span>,
+  },
+  {
+    accessorKey: "outcome",
+    header: "Outcome",
+    enableSorting: false,
+    cell: ({ getValue }) => <StatusPill status={getValue<Outcome>()} />,
+  },
+  {
+    accessorKey: "tokens",
+    header: "Tokens",
+    cell: ({ getValue }) => (
+      <span className="num">{formatNumber(getValue<number>())}</span>
+    ),
+  },
+  {
+    accessorKey: "latencyMs",
+    header: "Latency",
+    cell: ({ getValue }) => <span className="num">{getValue<number>()} ms</span>,
+  },
+];
+
+const searchRows: FilterFn<RequestRow> = (row, _columnId, filterValue: string) => {
+  const needle = String(filterValue ?? "").trim().toLowerCase();
+  if (!needle) return true;
+  const item = row.original;
+  return [item.id, item.agent, item.model, item.policy]
+    .join(" ")
+    .toLowerCase()
+    .includes(needle);
+};
+
 export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [provider, setProvider] = useState("all");
-  const [sort, setSort] = useState<SortKey>("time");
-  const [direction, setDirection] = useState<"asc" | "desc">("desc");
+  const [sorting, setSorting] = useState<SortingState>([{ id: "time", desc: true }]);
   const [selected, setSelected] = useState<string | null>(null);
 
   // Filters survive a reload and can be shared: state is mirrored into the query string.
@@ -43,46 +118,37 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
     window.history.replaceState(null, "", next ? `?${next}` : window.location.pathname);
   }, [query, filter, provider]);
 
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const filtered = rows.filter((row) => {
-      if (filter !== "all" && row.outcome !== filter) return false;
-      if (provider !== "all" && row.provider !== provider) return false;
-      if (!needle) return true;
-      return [row.id, row.agent, row.model, row.policy]
-        .join(" ")
-        .toLowerCase()
-        .includes(needle);
-    });
-    const sign = direction === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      if (sort === "tokens") return (a.tokens - b.tokens) * sign;
-      if (sort === "latency") return (a.latencyMs - b.latencyMs) * sign;
-      return a.time.localeCompare(b.time) * sign;
-    });
-  }, [rows, query, filter, provider, sort, direction]);
+  const columnFilters = useMemo(() => {
+    const list: { id: string; value: string }[] = [];
+    if (filter !== "all") list.push({ id: "outcome", value: filter });
+    if (provider !== "all") list.push({ id: "provider", value: provider });
+    return list;
+  }, [filter, provider]);
 
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting, globalFilter: query, columnFilters },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setQuery,
+    globalFilterFn: searchRows,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  const visible = table.getRowModel().rows.map((item) => item.original);
   const row = visible.find((item) => item.id === selected) ?? null;
   const dirty = query !== "" || filter !== "all" || provider !== "all";
-
-  function sortBy(key: SortKey) {
-    if (sort === key) {
-      setDirection((value) => (value === "asc" ? "desc" : "asc"));
-    } else {
-      setSort(key);
-      setDirection(key === "time" ? "desc" : "asc");
-    }
-  }
 
   function reset() {
     setQuery("");
     setFilter("all");
     setProvider("all");
     setSelected(null);
+    setSorting([{ id: "time", desc: true }]);
+    toast("Filters cleared", { description: "Showing the full fixture window." });
   }
-
-  const arrow = (key: SortKey) =>
-    sort === key ? (direction === "asc" ? " ↑" : " ↓") : "";
 
   return (
     <>
@@ -118,14 +184,39 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
             ))}
           </div>
 
-          <label className="app-select">
-            <span>Provider</span>
-            <select value={provider} onChange={(event) => setProvider(event.target.value)}>
-              <option value="all">All providers</option>
-              <option value="OpenAI">OpenAI</option>
-              <option value="Anthropic">Anthropic</option>
-            </select>
-          </label>
+          <div className="app-select">
+            <span id="provider-select-label">Provider</span>
+            <Select.Root
+              value={provider}
+              onValueChange={(value) => setProvider(String(value ?? "all"))}
+            >
+              <Select.Trigger
+                className="app-select-trigger"
+                aria-labelledby="provider-select-label"
+              >
+                <Select.Value />
+                <Select.Icon className="app-select-icon">
+                  <ChevronDown size={12} aria-hidden="true" />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Positioner sideOffset={4} align="end" alignItemWithTrigger={false}>
+                  <Select.Popup className="app-theme app-select-popup">
+                    <Select.List>
+                      {providers.map((item) => (
+                        <Select.Item key={item.value} value={item.value} className="app-select-item">
+                          <Select.ItemText>{item.label}</Select.ItemText>
+                          <Select.ItemIndicator className="app-select-check">
+                            ✓
+                          </Select.ItemIndicator>
+                        </Select.Item>
+                      ))}
+                    </Select.List>
+                  </Select.Popup>
+                </Select.Positioner>
+              </Select.Portal>
+            </Select.Root>
+          </div>
 
           {dirty && (
             <button type="button" className="app-reset" onClick={reset}>
@@ -137,28 +228,30 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
         <div className="app-table-wrap">
           <table className="app-table">
             <thead>
-              <tr>
-                <th scope="col">
-                  <button type="button" className="app-sort" onClick={() => sortBy("time")}>
-                    Time{arrow("time")}
-                  </button>
-                </th>
-                <th scope="col">Request</th>
-                <th scope="col">Agent</th>
-                <th scope="col">Provider</th>
-                <th scope="col">Policy</th>
-                <th scope="col">Outcome</th>
-                <th scope="col">
-                  <button type="button" className="app-sort" onClick={() => sortBy("tokens")}>
-                    Tokens{arrow("tokens")}
-                  </button>
-                </th>
-                <th scope="col">
-                  <button type="button" className="app-sort" onClick={() => sortBy("latency")}>
-                    Latency{arrow("latency")}
-                  </button>
-                </th>
-              </tr>
+              {table.getHeaderGroups().map((group) => (
+                <tr key={group.id}>
+                  {group.headers.map((header) => {
+                    const canSort = header.column.getCanSort();
+                    const sorted = header.column.getIsSorted();
+                    return (
+                      <th scope="col" key={header.id}>
+                        {canSort ? (
+                          <button
+                            type="button"
+                            className="app-sort"
+                            onClick={() => header.column.toggleSorting(sorted === "asc")}
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            {sorted === "asc" ? " ↑" : sorted === "desc" ? " ↓" : ""}
+                          </button>
+                        ) : (
+                          flexRender(header.column.columnDef.header, header.getContext())
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              ))}
             </thead>
             <tbody>
               {visible.map((item) => (
@@ -193,7 +286,11 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
 
           {visible.length === 0 && (
             <p className="app-empty">
-              No request matches these filters. <button type="button" onClick={reset}>Clear them</button> to see all {rows.length} records.
+              No request matches these filters.{" "}
+              <button type="button" onClick={reset}>
+                Clear them
+              </button>{" "}
+              to see all {rows.length} records.
             </p>
           )}
         </div>

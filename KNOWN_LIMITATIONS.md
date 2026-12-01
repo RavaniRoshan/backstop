@@ -66,12 +66,30 @@ content exists.
 - Version-scoped pages (`/docs/installation`, provider ranges) must be re-read whenever
   the runtime releases change.
 
+## Console interaction layer
+
+- **Settings preferences are session-only.** Density and reduced-motion switches write to
+  `sessionStorage` and apply `data-density` / `data-motion` on `<html>`; they reset in a
+  new session and are never sent to a runtime. The panel says so.
+- **The command palette searches a static route manifest.** It covers the 16 console
+  entries plus guide links; it is not a full-text search over docs or telemetry. Docs
+  search remains Blume's own index.
+- **Toasts confirm local UI actions only** (filter reset, simulation export, trace replay).
+  Nothing is persisted or transmitted.
+- **The console entry bundle is large.** Base UI's dialog, cmdk, sonner and Motion are
+  shared by every console view, so `main-*.js` is ~548 kB (~175 kB gzip). Per-view chunks
+  stay small (5–121 kB). This is acceptable for a `noindex` internal console; a public
+  dashboard should split the palette and toast layer behind interaction.
+- **The analytics chart is a deterministic series.** uPlot renders the fixture's allowed
+  and blocked buckets; there is no live metrics endpoint, no downsampling and no
+  streaming.
+
 ## Verification
 
 - `scripts/verify.mjs` runs with Node and no extra dependency after `pnpm build`. It
   checks routes, static `<main>` landmarks and internal links, not behavior. Screenshot
-  QA uses the Python Playwright binding and the Chromium already in the local cache,
-  served from `web/dist` on port 3002.
+  and interaction QA uses the Chromium already in the local Playwright cache against
+  `web/dist` on port 3002; no Playwright package ships in the workspace.
 - Performance budgets are measured locally only. Field Core Web Vitals cannot be reported
   without real traffic.
 - Visual regression is screenshot review, not pixel-diff automation.

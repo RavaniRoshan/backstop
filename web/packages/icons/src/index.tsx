@@ -25,6 +25,7 @@ import {
   Radio as RadioBase,
   Refresh as RefreshBase,
   ScrollText as ScrollTextBase,
+  Search01Icon as SearchBase,
   Server as ServerBase,
   Settings as SettingsBase,
   ShieldCheck as ShieldCheckBase,
@@ -90,6 +91,7 @@ export const Plug = icon(PlugBase);
 export const Radio = icon(RadioBase);
 export const RotateCcw = icon(RefreshBase);
 export const ScrollText = icon(ScrollTextBase);
+export const Search = icon(SearchBase);
 export const Server = icon(ServerBase);
 export const Settings = icon(SettingsBase);
 export const ShieldCheck = icon(ShieldCheckBase);

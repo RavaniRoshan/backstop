@@ -33,6 +33,10 @@ Routes verified in `web/dist`: 51 pages, 34 required routes, zero broken interna
 - **`web/packages/typography`** — self-hosted Hubot Sans, Geist and Geist Mono via
   Fontsource variable packages.
 - **`web/packages/icons`** — Hugeicons Free re-exports used by both apps.
+- **Console interaction layer** — Base UI dialog/select/switch, cmdk command palette
+  (Cmd/Ctrl+K, `/`, topbar trigger), TanStack Table v8 request explorer, uPlot analytics
+  chart, sonner toasts, Motion page transition, and session-only density/reduced-motion
+  preferences in Settings. All scoped to `apps/console`.
 - **`web/scripts`** — `prepare-content.mjs` (docs copy, GitHub link rewrite, duplicate
   title strip), `compose.mjs` (merge both dists), `verify.mjs` (route + link audit).
 
@@ -47,9 +51,15 @@ Routes verified in `web/dist`: 51 pages, 34 required routes, zero broken interna
   the product owner asked to keep.
 - Console content is a labeled deterministic fixture; the playground is a browser model.
   Nothing in the build contacts a Backstop runtime.
+- The third iteration adopts the prescribed console libraries in real surfaces rather than
+  prototypes: the palette, explorer, settings, analytics and feedback layer all run on
+  Base UI / TanStack / cmdk / sonner / Motion / uPlot. Marketing and docs remain free of
+  those dependencies.
 
 ## Open items
 
 See `KNOWN_LIMITATIONS.md`. The substantive ones: no live telemetry backend, docs chrome
 is Blume's own (vendor font/accent exception), console pages are client-rendered shells,
-and the OXC peer warning from `@vitejs/plugin-react` remains informational.
+console settings are session-only, the console entry bundle is large because the shared
+interaction layer is global, and the OXC peer warning from `@vitejs/plugin-react` remains
+informational.

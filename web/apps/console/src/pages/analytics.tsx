@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHead } from "@/components/app/PageHead";
-import { RequestChart } from "@/components/app/RequestChart";
+import { TrafficChart } from "@/components/app/TrafficChart";
 import { formatNumber } from "@/lib/format";
 import { simulatedTelemetry, type SeriesPoint } from "@/lib/telemetry";
 
@@ -79,12 +79,12 @@ export default function AnalyticsPage() {
 
       <section className="app-panel" aria-labelledby="analytics-chart-title">
         <header className="app-panel-head">
-          <h2 id="analytics-chart-title">Request distribution</h2>
+          <h2 id="analytics-chart-title">Request volume</h2>
           <span>{ranges.find((item) => item.id === range)?.label}</span>
         </header>
-        <RequestChart
+        <TrafficChart
           series={series}
-          label={`Simulated request distribution for the last ${range}`}
+          label={`Simulated request volume for the last ${range}`}
         />
       </section>
 

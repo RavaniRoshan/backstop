@@ -1,9 +1,20 @@
+import { useState } from "react";
+import { Switch } from "@base-ui-components/react/switch";
 import { PageHead } from "@/components/app/PageHead";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { simulatedTelemetry } from "@/lib/telemetry";
+import {
+  readDensity,
+  readReducedMotion,
+  setDensity,
+  setReducedMotion,
+  type Density,
+} from "@/lib/preferences";
 
 export default function SettingsPage() {
   const rows = simulatedTelemetry.settings();
+  const [density, setDensityState] = useState<Density>(() => readDensity());
+  const [reduced, setReducedState] = useState<boolean>(() => readReducedMotion());
 
   return (
     <div className="app-page">
@@ -23,11 +34,61 @@ export default function SettingsPage() {
         </header>
         <div className="app-setting-row">
           <div>
-            <strong>Theme</strong>
+            <strong id="theme-setting-label">Theme</strong>
             <p>System mode follows the device preference and updates live.</p>
           </div>
           <ThemeToggle />
         </div>
+      </section>
+
+      <section className="app-panel" aria-labelledby="behavior-title">
+        <header className="app-panel-head">
+          <h2 id="behavior-title">Console behavior</h2>
+          <span>Session only — not persisted</span>
+        </header>
+
+        <div className="app-setting-row">
+          <div>
+            <strong id="density-setting-label">Compact density</strong>
+            <p>Tightens table rows and panel padding for dense review sessions.</p>
+          </div>
+          <Switch.Root
+            className="app-switch"
+            checked={density === "compact"}
+            onCheckedChange={(next) => {
+              const value: Density = next ? "compact" : "comfortable";
+              setDensityState(value);
+              setDensity(value);
+            }}
+            aria-labelledby="density-setting-label"
+          >
+            <Switch.Thumb className="app-switch-thumb" />
+          </Switch.Root>
+        </div>
+
+        <div className="app-setting-row">
+          <div>
+            <strong id="motion-setting-label">Reduce motion</strong>
+            <p>Disables page and chart transitions for this browser session.</p>
+          </div>
+          <Switch.Root
+            className="app-switch"
+            checked={reduced}
+            onCheckedChange={(next) => {
+              setReducedState(next);
+              setReducedMotion(next);
+            }}
+            aria-labelledby="motion-setting-label"
+          >
+            <Switch.Thumb className="app-switch-thumb" />
+          </Switch.Root>
+        </div>
+
+        <p className="app-panel-note">
+          These two preferences live in session storage for the console shell.
+          They do not reach a runtime, and they reset when the browser session
+          ends.
+        </p>
       </section>
 
       <section className="app-panel" aria-labelledby="settings-title">

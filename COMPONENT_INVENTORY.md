@@ -2,7 +2,7 @@
 
 Ownership rule: a component lives in the app that renders it. `apps/site` and
 `apps/console` never import each other; shared visual decisions live in
-`packages/tokens`, `packages/typography`, `packages/motion` and `packages/icons`.
+`packages/tokens`, `packages/typography` and `packages/icons`.
 Styling comes from `packages/tokens/src/marketing.css` (public scope) or
 `console.css` (`.app-theme` scope). No component ships its own color values.
 
@@ -14,7 +14,8 @@ Styling comes from `packages/tokens/src/marketing.css` (public scope) or
 | `site/MegaMenu.tsx` | site | Hover-opened mega panels for Product, Solutions and Resources, with click and keyboard fallbacks. Links come from published routes only. |
 | `site/Footer.tsx` | site | Approved legacy-structure footer: brand block, four link columns, license line, version, theme control. |
 | `site/ThemeToggle.tsx` | site | Light / dark / system control; writes the storage key `lib/theme.ts` reads. |
-| `app/AppShell.tsx` | console | Console sidebar, topbar, breadcrumb, simulated-data chip, mobile drawer. |
+| `app/AppShell.tsx` | console | Console sidebar, topbar, breadcrumb, simulated-data chip, mobile drawer, Motion page wrapper, sonner `Toaster`, palette mount. |
+| `app/CommandPalette.tsx` | console | Base UI `Dialog` + cmdk palette: Cmd/Ctrl+K, `/` outside inputs, `app:command-open` event, grouped console and guide routes, client-side navigation. |
 
 ## Landing sections
 
@@ -65,11 +66,11 @@ Styling comes from `packages/tokens/src/marketing.css` (public scope) or
 |---|---|
 | `app/PageHead.tsx` | Eyebrow, title, lede and chip row for every console view. |
 | `app/StatusPill.tsx` | Single status vocabulary: outcome, breaker state, budget state, alert state, optional tone. |
-| `app/RequestsExplorer.tsx` | Search, segmented outcome filter, provider select, sortable columns, selection detail, URL-synced filters. |
-| `app/LiveTrace.tsx` | Deterministic replay of the fixture tail with Play / Pause / Step / Reset. |
+| `app/RequestsExplorer.tsx` | TanStack Table v8 (`useReactTable`) over the fixture: global search, outcome/provider column filters, sortable headers, selection detail, URL-synced filters; provider filter is a Base UI `Select`; reset fires a sonner toast. |
+| `app/LiveTrace.tsx` | Deterministic replay of the fixture tail with Play / Pause / Step / Reset; replay reports through sonner. |
 | `app/BudgetMeters.tsx` | Token ceiling meters with remaining and used values. |
-| `app/RequestChart.tsx` | Inline SVG allowed/blocked chart; no runtime chart library. |
-| `app/Playground.tsx` | Simulator controls, decision log and generated config. |
+| `app/TrafficChart.tsx` | uPlot allowed/blocked time series; reads console CSS variables, rebuilds on theme change, exposes a textual summary. Used by `/dashboard/analytics/`. |
+| `app/Playground.tsx` | Simulator controls, decision log and generated config; config export confirms through sonner. |
 
 ## Data and logic
 
@@ -78,13 +79,18 @@ solution content), `site.ts` (published route manifest), `theme.ts`, `format.ts`
 `stack-icons.ts`.
 
 `apps/console/src/lib/`: `telemetry.ts` (fixture data and the adapter shape),
-`simulation.ts` (pure budget/admission arithmetic), `content.ts`, `theme.ts`,
-`format.ts`, `link.tsx`.
+`simulation.ts` (pure budget/admission arithmetic), `nav.ts` (console section
+manifest shared by the sidebar and palette), `preferences.ts` (session density and
+reduced-motion overrides), `use-theme.ts` (resolved theme observer),
+`content.ts`, `theme.ts`, `format.ts`, `link.tsx`.
 
 ## Deliberately absent
 
 - No generic `Card`, `Button`, `Input` primitives. Each surface styles the two or three
   variants it uses; a shared primitive set would be a second design system.
-- No component-library runtime (Base UI, Radix, shadcn) in the shipped bundles.
-  Interactions use native elements plus the behaviors listed above.
-- No Storybook. States are exercised by `scripts/verify.mjs` and screenshot review.
+- No Tailwind/shadcn component registry. Base UI supplies behavior for the dialog, select
+  and switch; its markup is styled by Backstop tokens in `app-theme.css`. cmdk supplies
+  filtering for the palette, TanStack Table the explorer model, sonner the toast layer,
+  uPlot the analytics canvas.
+- No Storybook. States are exercised by `scripts/verify.mjs`, Playwright browser smoke
+  scripts and screenshot review.

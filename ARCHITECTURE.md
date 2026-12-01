@@ -23,8 +23,7 @@ web/
 ├── packages/
 │   ├── tokens/                marketing.css (violet) + console.css (lime scope)
 │   ├── typography/            Fontsource: Geist, Geist Mono, Hubot Sans
-│   ├── motion/                motion/react re-export + duration/ease tokens
-│   └── icons/                 Hugeicons free glyphs used by the console
+│   └── icons/                 Hugeicons free glyphs used by both apps
 ├── scripts/
 │   ├── compose.mjs            merge apps/site/dist + apps/console/dist → web/dist
 │   └── verify.mjs             route, internal-link and <main> checks over web/dist
@@ -51,6 +50,12 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
 - Console pages read a deterministic fixture through
   `apps/console/src/lib/telemetry.ts`; every surface carries a "Simulated data" chip.
   There is no live Backstop API in this repository.
+- Console interaction libraries are scoped to `apps/console`: Base UI (`dialog`, `select`,
+  `switch`) for accessible primitives, cmdk for palette filtering, TanStack Table v8 for
+  the request explorer, sonner for toasts, Motion for the page transition, and uPlot for
+  the analytics series. None of them is imported by `apps/site`, so marketing and docs
+  payloads are unchanged. Registries that require Tailwind or a shadcn theme (coss UI,
+  ReUI, Facade UI, HeroUI) were used as design references only.
 - The playground computes results with the pure functions in
   `apps/console/src/lib/simulation.ts`. Results are labeled as a browser model.
 - No client fetch of secrets. No API keys, tokens or endpoints are embedded.
@@ -74,7 +79,9 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
   lime on charcoal — and every `.app-*` component consumes those tokens only.
 - The theme attribute is set before paint by an inline script in the layouts and the
   console HTML shells, so there is no flash. System mode follows
-  `prefers-color-scheme` until the visitor picks light or dark.
+  `prefers-color-scheme` until the visitor picks light or dark. Portalled console surfaces
+  (palette, select popup, toasts) carry the `app-theme` class so they inherit the same
+  tokens outside the shell's DOM subtree.
 - Blume ships its own documentation chrome (Inter / IBM Plex Mono, violet accent) and
   loads its own fonts. The docs content and routes are shared; the shell is vendor
   chrome. This is a deliberate exception, recorded in `KNOWN_LIMITATIONS.md`.
@@ -88,7 +95,8 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
   page contains `<main id="content">` (or the console root), and that every internal
   `href` resolves to a file in the output. Current result: 51 pages, no broken links.
 - Screenshots are captured with the system Playwright Chromium against
-  `http://localhost:3002` and reviewed in both themes and at 390px.
+  `http://localhost:3002` and reviewed in both themes and at 390px. Browser smoke scripts
+  also drive the palette, provider select, settings switches, uPlot canvas and toasts.
 
 ## Explicit non-goals
 

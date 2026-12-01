@@ -7,6 +7,9 @@ import "./styles/app-theme.css";
 import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { AppShell } from "./components/app/AppShell";
+import { applyPreferences } from "./lib/preferences";
+
+applyPreferences();
 
 const pages = import.meta.glob("./pages/*.tsx");
 

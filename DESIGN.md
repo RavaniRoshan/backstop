@@ -134,6 +134,8 @@ Rules for the app scope:
 
 - Animate `transform` and `opacity` only.
 - `prefers-reduced-motion: reduce` disables reveal transforms, scene looping and Lenis.
+  The console also honors a session-level reduce-motion switch and disables its Motion
+  page transition when either is set.
 - Scene playback is one-shot by default and replayable by button; offscreen scenes pause.
 - Stack marquee: two counter-scrolling rows, 44–52s linear loops, pause on hover, and a
   static strip under `prefers-reduced-motion`; decorative, with an sr-only item list.
@@ -145,8 +147,15 @@ Rules for the app scope:
   mono uppercase only for technical actions.
 - Links: violet text, arrow affordance for navigational CTAs.
 - Cards: square, hairline border, page fill or `--surface`, no floating shadows.
-- Tables (dashboard): sticky header, 1px row rules, tabular numerals, stable row ids.
-- Charts: inline SVG or CSS, no runtime chart library; axes labeled, no fake precision.
+- Tables (dashboard): sticky header, 1px row rules, tabular numerals, stable row ids;
+  TanStack Table owns sorting and filtering, Backstop tokens own the skin.
+- Charts: uPlot canvas in the console (`TrafficChart`), token-colored and rebuilt on theme
+  change; axis labels state the window. No fake precision.
+- Console palette: Base UI dialog + cmdk, hairline panel, grouped mono section labels,
+  lime selected row in dark; opens on Cmd/Ctrl+K, `/` or the topbar trigger.
+- Feedback: sonner toast, lower right, surface fill and hairline border; confirms local UI
+  actions only, never implies a runtime mutation.
+- Overlays portalled outside `.app-frame` carry `app-theme` so tokens survive the portal.
 - Simulated data: every dashboard/playground surface carries a persistent visible
   "Simulated" badge and a footer note linking to limitations.
 

@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Pause, Play, RotateCcw, SkipForward } from "@backstop/icons";
 import { StatusPill } from "./StatusPill";
 import type { RequestRow } from "@/lib/telemetry";
@@ -74,6 +75,9 @@ export function LiveTrace({ rows }: { rows: RequestRow[] }) {
           onClick={() => {
             setCount(0);
             setPlaying(true);
+            toast("Replay started", {
+              description: "Same fixture sequence, same timing.",
+            });
           }}
         >
           <RotateCcw size={13} />
