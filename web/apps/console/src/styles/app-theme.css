@@ -477,6 +477,25 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* The chart panel outlives its bars when the neighbouring panel is taller:
+   let the plot take the leftover height instead of leaving a dead gap. */
+.app-panel--chart {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-panel--chart .app-chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.app-panel--chart .app-bars {
+  flex: 1;
+  height: auto;
+  min-height: 168px;
+}
+
 .app-bar-col {
   display: flex;
   flex-direction: column;
@@ -853,7 +872,8 @@
 }
 
 .app-cell-note {
-  min-width: 240px;
+  min-width: 0;
+  max-width: 46ch;
   color: var(--muted) !important;
   font-size: 11.5px;
   line-height: 1.45;

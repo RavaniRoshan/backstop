@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { ButtonLink } from "../components/site/ButtonLink";
 import { PageHero } from "../components/site/PageHero";
+import { ProcessBoundary } from "../scenes/ProcessBoundary";
 import { REPO } from "../lib/content";
 
 const properties = [
@@ -75,25 +76,41 @@ const notClaimed = [
   </section>
 
   <section class="page-section">
-    <div class="shell">
-      <div class="section-head" data-reveal>
-        <h2>What the design guarantees.</h2>
-        <p>
-          Each property is a consequence of where the code runs, not a separate
-          feature you have to enable.
-        </p>
+    <div class="shell security-body">
+      <div>
+        <div class="section-head" data-reveal>
+          <h2>What the design guarantees.</h2>
+          <p>
+            Each property is a consequence of where the code runs, not a separate
+            feature you have to enable.
+          </p>
+        </div>
+        <ul class="product-steps" data-reveal>
+          {properties.map((item, index) => (
+            <li>
+              <span class="product-step-index">{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul class="product-steps" data-reveal>
-        {properties.map((item, index) => (
-          <li>
-            <span class="product-step-index">{String(index + 1).padStart(2, "0")}</span>
-            <div>
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <aside class="product-aside">
+        <div class="product-panel">
+          <p class="product-panel-label">Where the checks run</p>
+          <div class="product-scene">
+            <ProcessBoundary client:visible />
+          </div>
+        </div>
+        <div class="product-panel">
+          <p class="product-panel-label product-panel-label--note">
+            Everything inside the dashed box is your process. The only outbound
+            request is the one your SDK would already make.
+          </p>
+        </div>
+      </aside>
     </div>
   </section>
 

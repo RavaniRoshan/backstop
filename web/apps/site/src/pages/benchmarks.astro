@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { ButtonLink } from "../components/site/ButtonLink";
 import { CodeBlock } from "../components/site/CodeBlock";
 import { PageHero } from "../components/site/PageHero";
+import { LatencyBudget } from "../scenes/Latency";
 import { REPO } from "../lib/content";
 
 const results = [
@@ -66,38 +67,54 @@ backstop benchmark`;
   </section>
 
   <section class="page-section">
-    <div class="shell">
-      <div class="section-head" data-reveal>
-        <h2>Measured overhead.</h2>
-        <p>
-          Adder to the SDK request path, not total request latency. A real
-          provider call takes orders of magnitude longer.
+    <div class="shell bench-body">
+      <div>
+        <div class="section-head" data-reveal>
+          <h2>Measured overhead.</h2>
+          <p>
+            Adder to the SDK request path, not total request latency. A real
+            provider call takes orders of magnitude longer.
+          </p>
+        </div>
+        <div class="doc-table" data-reveal>
+          <table>
+            <thead>
+              <tr>
+                <th>Payload</th>
+                <th>p50</th>
+                <th>p99</th>
+              </tr>
+            </thead>
+            <tbody>
+              {results.map((row) => (
+                <tr>
+                  <td>{row.payload}</td>
+                  <td><code>{row.p50}</code></td>
+                  <td><code>{row.p99}</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="page-cross">
+          Snapshot committed 2026-10-20. Host details and per-scenario notes live
+          in <a href={`${REPO}/blob/main/docs/benchmark-results-2026-10-20.md`} rel="noreferrer">the repository</a>.
         </p>
       </div>
-      <div class="doc-table" data-reveal>
-        <table>
-          <thead>
-            <tr>
-              <th>Payload</th>
-              <th>p50</th>
-              <th>p99</th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.map((row) => (
-              <tr>
-                <td>{row.payload}</td>
-                <td><code>{row.p50}</code></td>
-                <td><code>{row.p99}</code></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="page-cross">
-        Snapshot committed 2026-10-20. Host details and per-scenario notes live
-        in <a href={`${REPO}/blob/main/docs/benchmark-results-2026-10-20.md`} rel="noreferrer">the repository</a>.
-      </p>
+      <aside class="product-aside">
+        <div class="product-panel">
+          <p class="product-panel-label">Measured against the failing floor</p>
+          <div class="product-scene">
+            <LatencyBudget client:visible />
+          </div>
+        </div>
+        <div class="product-panel">
+          <p class="product-panel-label product-panel-label--note">
+            The p99 control path sits two and a half percent into the 5 ms
+            regression floor the benchmark enforces.
+          </p>
+        </div>
+      </aside>
     </div>
   </section>
 

@@ -1,12 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
 import { ButtonLink } from "../components/site/ButtonLink";
-import { CodeBlock } from "../components/site/CodeBlock";
 import { PageHero } from "../components/site/PageHero";
 import { ProviderPicker } from "../components/site/ProviderPicker";
+import { VerifyPanel } from "../components/site/VerifyPanel";
 import { REPO } from "../lib/content";
-
-const verifyCode = "backstop verify";
 
 const steps = [
   {
@@ -65,7 +63,7 @@ const steps = [
               <p>{step.body}</p>
               {index === 2 ? (
                 <div class="product-inline">
-                  <CodeBlock code={verifyCode} label="Shell" client:visible />
+                  <VerifyPanel client:visible />
                 </div>
               ) : null}
               {index === 3 ? (

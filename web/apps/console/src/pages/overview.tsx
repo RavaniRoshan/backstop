@@ -33,7 +33,7 @@ export default function OverviewPage() {
       </section>
 
       <div className="app-grid">
-        <section className="app-panel" aria-labelledby="volume-title">
+        <section className="app-panel app-panel--chart" aria-labelledby="volume-title">
           <header className="app-panel-head">
             <h2 id="volume-title">Request volume</h2>
             <span>24 hours · simulated</span>

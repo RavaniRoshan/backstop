@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { ButtonLink } from "../components/site/ButtonLink";
 import { PageHero } from "../components/site/PageHero";
+import { TransportDetect } from "../scenes/Transport";
 import { REPO } from "../lib/content";
 
 const matrix = [
@@ -115,13 +116,7 @@ const outside = [
           </p>
         </div>
         <div class="split-visual" data-reveal>
-          <div class="doc-flow" aria-label="Client to Backstop to provider">
-            <span>Your SDK client</span>
-            <i aria-hidden="true">→</i>
-            <span>Backstop transport</span>
-            <i aria-hidden="true">→</i>
-            <span>Provider</span>
-          </div>
+          <TransportDetect client:visible />
         </div>
       </div>
     </div>

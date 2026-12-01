@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { ButtonLink } from "../components/site/ButtonLink";
 import { CodeBlock } from "../components/site/CodeBlock";
 import { PageHero } from "../components/site/PageHero";
+import { RequestPath } from "../scenes/RequestPath";
 
 const config = `from backstop import BackstopConfig
 
@@ -48,13 +49,7 @@ const stages = [
   <section class="page-section page-section--flush">
     <div class="shell">
       <p class="page-eyebrow">Request path</p>
-      <div class="doc-flow" aria-label="Request path" data-reveal>
-        <span>SDK client</span>
-        <i aria-hidden="true">→</i>
-        <span>Backstop transport</span>
-        <i aria-hidden="true">→</i>
-        <span>Provider</span>
-      </div>
+      <RequestPath client:visible />
       <p class="page-cross">
         Every check runs between the client and the provider. A rejected
         request never leaves the process.
