@@ -29,6 +29,14 @@ All notable changes to Backstop should be documented in this file.
   provenance on first load and opens any request decision in a drawer with
   focus management and Escape-to-close.
 
+### Repository hygiene
+
+- **Derived files and internal workspaces left the public tree.** The site's
+  `public/docs/assets/` copies and `public/llms.txt` regenerate at build time
+  and are git-ignored; the HyperFrames film/reel workspace (`videos/`) is
+  internal and ignored at the root. The rule lives in `AGENTS.md` under
+  "Public vs internal".
+
 ### Added
 
 - **A real-world demo** (`demos/real_world/`) that reproduces five documented

@@ -99,6 +99,18 @@ Full output re-audited with Playwright Chromium and axe-core 4.10.2:
   `4 sentinel hits`), first-run dismissal persists across reload, live screenshots show
   the connect empty states and no badge.
 
+## Repository hygiene — 2026-12-01
+
+- Generated site copies left the index: `web/apps/site/public/docs/assets/` and
+  `web/apps/site/public/llms.txt` are recreated by `prepare-content.mjs` on every build,
+  so both are now git-ignored (verified by deleting them and rebuilding).
+- The HyperFrames production workspace `videos/` (90 files: scripts, storyboards, frame
+  packets, voice stems, fonts for the film and reel projects) is internal creative work
+  with no references from README, docs, `.github`, `web/` or `usecases/`; it is ignored at
+  the root and no longer tracked.
+- `AGENTS.md` gained a "Public vs internal" subsection defining the boundary and the
+  `git status --ignored` check.
+
 ## History
 
 - The first iteration shipped a single Next.js static export inside `site/`. It verified

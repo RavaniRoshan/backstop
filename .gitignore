@@ -71,6 +71,11 @@ fix_wrapper.py
 # The real-world demo's output — a ledger and an audit log per run.
 demos/real_world/out/
 
+# Video production workspace (HyperFrames film and reel projects): scripts,
+# storyboards, frame packets, voice stems and edit notes. Internal creative
+# work, not part of the published product. Files stay on disk.
+/videos/
+
 # Vercel CLI project link
 .vercel/
 .vercel

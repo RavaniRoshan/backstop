@@ -50,6 +50,26 @@ web/                     pnpm workspace (all web surfaces)
   requirement, be licence-compatible with MIT redistribution, and not duplicate
   an existing primitive. Record the decision in `DEPENDENCY_DECISIONS.md`.
 
+### Public vs internal
+
+The repository is public; anything committed is visible on GitHub. Keep the
+boundary explicit:
+
+- **Derived files are never committed.** `web/apps/site/public/docs/assets/`
+  is copied from `docs/assets/` and `web/apps/site/public/llms.txt` from the
+  root `llms.txt` by `prepare-content.mjs` on every build. Edit the source;
+  the copies are git-ignored and regenerate.
+- **Internal workspaces stay ignored.** `videos/` (film and reel production:
+  scripts, storyboards, voice stems), `research/`, `docs/internal/`,
+  `docs/planning/`, `artifacts/`, `agent/` and the agent-scratch directories
+  are working material, not product. They stay on disk, not in git.
+- **Session scratch never lands in the tree.** Logs, screenshots, one-shot
+  patch scripts and intermediate outputs are removed or ignored before a
+  commit. If a file only exists to complete one task, it does not belong in
+  the repository.
+- **Check before committing:** `git status --short` must show only intentional
+  edits; `git status --ignored --short` is where derived files should appear.
+
 ## 4. Commands
 
 Run everything from `web/` unless stated otherwise.

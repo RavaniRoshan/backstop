@@ -6,3 +6,9 @@ dist/
 .DS_Store
 .vercel
 .env*
+
+# Derived at build time by apps/site/scripts/prepare-content.mjs:
+# public/docs/assets is copied from ../../docs/assets and public/llms.txt
+# from the repository root. Never commit the copies — edit the sources.
+apps/site/public/docs/assets/
+apps/site/public/llms.txt
