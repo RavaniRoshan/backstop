@@ -1,8 +1,10 @@
 import { BudgetMeters } from "@/components/app/BudgetMeters";
+import { EmptyState } from "@/components/app/EmptyState";
+import { FirstRun } from "@/components/app/FirstRun";
 import { PageHead } from "@/components/app/PageHead";
 import { RequestChart } from "@/components/app/RequestChart";
 import { StatusPill } from "@/components/app/StatusPill";
-import { telemetry } from "@/lib/telemetry";
+import { telemetry, workspace } from "@/lib/telemetry";
 
 export default function OverviewPage() {
   const { kpis, series, budgets, events, providers } =
@@ -13,11 +15,28 @@ export default function OverviewPage() {
       <PageHead
         eyebrow="Runtime · local process"
         title="Runtime overview"
-        lede="A read-only view of a wrapped client. Every number on this page comes from a local fixture, not live telemetry."
+        lede={
+          workspace.simulated
+            ? "A read-only view of a wrapped client. The numbers below are a local fixture, not live telemetry."
+            : "A read-only view of a wrapped client. No telemetry adapter is configured in this build."
+        }
       >
         <span className="app-chip">Last hour</span>
-        <span className="app-chip app-chip--warn">Fixture data</span>
+        {workspace.simulated ? (
+          <span className="app-chip app-chip--warn">Fixture data</span>
+        ) : null}
       </PageHead>
+
+      {workspace.simulated ? <FirstRun /> : null}
+
+      {kpis.length === 0 ? (
+        <EmptyState title="No telemetry connected">
+          This build ships without fixtures, so there is nothing to chart yet.
+          Wire a collector into the live adapter to populate this view. The
+          fixture showcase is the default build; see <code>docs/dashboard.md</code>{" "}
+          for the adapter contract.
+        </EmptyState>
+      ) : null}
 
       <section className="app-kpis" aria-label="Key metrics">
         {kpis.map((kpi) => (
@@ -32,6 +51,8 @@ export default function OverviewPage() {
         ))}
       </section>
 
+      {kpis.length > 0 ? (
+        <>
       <div className="app-grid">
         <section className="app-panel app-panel--chart" aria-labelledby="volume-title">
           <header className="app-panel-head">
@@ -123,6 +144,8 @@ export default function OverviewPage() {
           </p>
         </section>
       </div>
+        </>
+      ) : null}
     </div>
   );
 }

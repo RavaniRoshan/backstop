@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { formatNumber } from "@/lib/format";
@@ -20,6 +21,14 @@ export default function AgentsPage() {
         <span className="app-chip app-chip--warn">{capped} capped</span>
       </PageHead>
 
+      {rows.length === 0 ? (
+        <EmptyState title="No agents tracked">
+          Agent identities come from enforcement records. With no adapter
+          connected there is nothing to list; start a wrapped client to produce
+          them.
+        </EmptyState>
+      ) : (
+        <>
       <section className="app-kpis" aria-label="Agent totals">
         <article className="app-kpi">
           <p>Agents tracked</p>
@@ -96,6 +105,8 @@ export default function AgentsPage() {
           state. A parent budget can cap every child in a workflow.
         </p>
       </section>
+        </>
+      )}
     </div>
   );
 }

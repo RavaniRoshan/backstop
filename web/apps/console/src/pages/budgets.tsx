@@ -1,4 +1,5 @@
 import { BudgetMeters } from "@/components/app/BudgetMeters";
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { formatNumber } from "@/lib/format";
@@ -19,6 +20,13 @@ export default function BudgetsPage() {
         <span className="app-chip">{budgets.length} clients</span>
       </PageHead>
 
+      {budgets.length === 0 ? (
+        <EmptyState title="No budgets reported">
+          Budgets are read from a connected runtime. This build has no adapter,
+          so none are listed. Configuration lives in the runtime, not here.
+        </EmptyState>
+      ) : (
+        <>
       <section className="app-kpis" aria-label="Budget totals">
         <article className="app-kpi">
           <p>Tokens used</p>
@@ -86,6 +94,8 @@ export default function BudgetsPage() {
         Raising a budget is a runtime configuration change and is not exposed in
         this read-only build.
       </p>
+        </>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { telemetry } from "@/lib/telemetry";
@@ -17,6 +18,13 @@ export default function PoliciesPage() {
         <span className="app-chip app-chip--warn">{shadow} in shadow</span>
       </PageHead>
 
+      {rows.length === 0 ? (
+        <EmptyState title="No policies attached">
+          Policies are declared on the runtime and reported to this view. This
+          build has no adapter, so the list is empty.
+        </EmptyState>
+      ) : (
+        <>
       <section className="app-panel" aria-labelledby="policies-title">
         <header className="app-panel-head">
           <h2 id="policies-title">Attached policies</h2>
@@ -62,6 +70,8 @@ export default function PoliciesPage() {
           break production.
         </p>
       </section>
+        </>
+      )}
     </div>
   );
 }
