@@ -1,0 +1,165 @@
+# Backstop Design System
+
+## Position
+
+Backstop is runtime control for AI agents: budgets, breakers, admission, isolation. The
+interface should read as precision infrastructure — measured, engineered, quiet. Every
+section states one thing and demonstrates it.
+
+The visual identity is already established and approved: violet on off-white in light
+mode, violet on near-black in dark mode, square geometry, 1px hairlines, mono technical
+labels, editorial serif-free type. This rebuild extends that system rather than replacing
+it on marketing, documentation and every public page.
+
+The runtime console is the deliberate exception. Product direction for this build is a
+two-scope identity: the public site speaks in the violet brand voice, while the console
+(`/dashboard/*`, `/playground/`) uses a separate industrial palette — lime signal on
+charcoal — to read as an operator tool rather than a marketing surface. The palette is
+scoped to `.app-theme` and never leaks into marketing or documentation. Fonts stay
+shared across both scopes.
+
+## Typography
+
+| Role | Token | Face | Usage |
+|---|---|---|---|
+| Interface + headings | `--font-sans` | Inter Tight Variable | Body, UI, section headings |
+| Code + technical labels | `--font-mono` | Geist Mono Variable | Code blocks, eyebrows, metrics, IDs |
+
+- Headings: tight tracking (`-0.03em` to `-0.04em`), weights 500–600, no letterspacing on
+  body.
+- Technical labels: mono, 10–12px, uppercase, `0.08em` tracking, `--muted`.
+- Metrics use tabular numerals where alignment matters (`font-variant-numeric: tabular-nums`).
+- Type scale: 12 / 13 / 14 / 16 / 18 / 20 / 24 / 32 / 44 / 64 / 88, fluid with `clamp`.
+- No font is loaded that is not used; fonts are self-hosted through Fontsource packages.
+
+## Color
+
+All color comes from `app/globals.css` tokens. Component CSS must not introduce hex values
+except inside the isolated scene overrides already documented.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#ffffff` | `#0d0d0d` | Page background |
+| `--surface` | `#f5f5f5` | `#15131b` | Inset cards, panels |
+| `--surface-2` | `#efeff2` | `#1c1824` | Nested surfaces |
+| `--ink` | `#0d0d0d` | `#f7f7f8` | Primary text |
+| `--muted` | `#5c5c61` | `#b6b3bd` | Secondary text |
+| `--muted-2` | `#6f6f76` | `#a19aab` | Tertiary labels |
+| `--line` | `#e5e7eb` | `#29252f` | 1px rules, borders |
+| `--line-strong` | `#d4d4d8` | `#3d3548` | Hover borders, controls |
+| `--violet` | `#6c35f5` | `#a98bfa` | Links, active states, meters |
+| `--violet-deep` | `#581ccb` | `#c9a8ff` | Emphasis, gradient start |
+| `--violet-solid` | `#6c35f5` | `#6c35f5` | Filled violet surfaces (primary button) |
+| `--primary-foreground` | `#ffffff` | `#ffffff` | Text on a filled violet surface |
+| `--focus-ring` | `#6c35f5` | `#a98bfa` | Keyboard focus outline |
+| `--lavender` | `#cdcefb` | `#cdcefb` | Feature island |
+| `--success` | `#0f7b4f` | `#86d8ab` | Allowed, closed |
+| `--warning` | `#a16207` | `#f0b37a` | Half-open, degraded, shadow mode |
+| `--danger` | `#b42318` | `#f3b6a7` | Blocked, open |
+
+Status must never be conveyed by color alone: pair with a label or icon.
+
+## App scope — runtime console palette
+
+`app/app-theme.css` remaps the same semantic token names inside `.app-theme`; every app
+component consumes those tokens, so no app component hardcodes a hex value. The scope
+resolves its palette from the same `data-theme` attribute as the rest of the site, so the
+console follows the device preference until the visitor makes an explicit choice.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#f5f5f0` | `#0c0e10` | Console background |
+| `--surface` | `#ffffff` | `#181b1e` | Panels, cards |
+| `--surface-2` | `#f0f1ea` | `#202428` | Nested rows, insets |
+| `--ink` | `#171a18` | `#f4f4f5` | Primary text |
+| `--muted` | `#656d68` | `#8b949e` | Secondary text |
+| `--line` | `#d6d8d2` | `#30363b` | 1px rules, borders |
+| `--violet`* | `#3f6212` | `#a3e635` | Signal: active nav, bars, meters |
+| `--success` | `#15803d` | `#22c55e` | Allowed, closed, operational |
+| `--warning` | `#a16207` | `#eab308` | Half-open, degraded, shadows |
+| `--danger` | `#b91c1c` | `#ef4444` | Blocked, open, exhausted |
+
+\* The token keeps its brand name for compatibility with shared component CSS; inside
+`.app-theme` it resolves to the console signal color, not the marketing violet.
+
+Rules for the app scope:
+
+- Marketing and documentation never render inside `.app-theme`; the console never uses
+  marketing chrome.
+- Charts use `--violet` for allowed volume and `--danger` for blocked volume; the legend
+  repeats the labels so color is never the only signal.
+- The top bar always shows a visible "Simulated data" badge until a real telemetry
+  adapter is wired in.
+
+## Theming
+
+- One attribute drives every surface: `<html data-theme="light|dark">`, written by an
+  inline script in `app/layout.tsx` before first paint so no flash occurs.
+- Two modes exist: `system` (default) and `explicit`. `system` reads
+  `prefers-color-scheme`; `explicit` is stored under `localStorage["backstop-theme"]`.
+- The toggle cycle is `system → opposite of resolved → system`. Returning to `system`
+  clears the stored key, so following the device preference is always recoverable in one
+  click. `lib/theme.ts` owns the cycle; `components/site/ThemeToggle.tsx` renders it.
+- `data-theme-mode` mirrors the mode for styling and for tests.
+- Dark palettes are keyed only on `:root[data-theme="dark"]`; no palette is duplicated in
+  a media query. Marketing, docs, dashboard and playground all read the same tokens.
+- The marketing site and the app scope differ in hue, not in mechanism: `.app-theme`
+  remaps token values, so the toggle behaves identically everywhere.
+
+## Geometry
+
+- Radii: 2px for chips, 4px for buttons, 6–8px for scene cards, 10px for window shells.
+  Page sections and marketing cards are square.
+- Borders: 1px `--line`; 1px `--line-strong` on hover/focus contexts.
+- Shadows: none on marketing surfaces; scene cards may use a single soft shadow already
+  defined for realism.
+- Layout: max width `1240px`, gutter `clamp(20px, 4.6vw, 64px)`.
+- Section rhythm: 96–128px vertical desktop, 64–80px mobile.
+- Feature mosaic: 2×3 hairline grid, no gaps, no radius; single column below 760px.
+
+## Motion
+
+| Token | Value | Use |
+|---|---|---|
+| instant | 0ms | State swaps |
+| fast | 100ms | Hover, press |
+| normal | 180ms | Menus, tabs |
+| moderate | 280ms | Panels, reveals |
+| slow | 450ms | Page-level sequences |
+
+- Animate `transform` and `opacity` only.
+- `prefers-reduced-motion: reduce` disables reveal transforms, scene looping and Lenis.
+- Scene playback is one-shot by default and replayable by button; offscreen scenes pause.
+- Stack marquee: two counter-scrolling rows, 44–52s linear loops, pause on hover, and a
+  static strip under `prefers-reduced-motion`; decorative, with an sr-only item list.
+- No scroll hijacking. Lenis is optional smooth scrolling, never a scroll-jack.
+
+## Components
+
+- Buttons: square-ish 4px radius, 1px border for secondary, solid violet for primary,
+  mono uppercase only for technical actions.
+- Links: violet text, arrow affordance for navigational CTAs.
+- Cards: square, hairline border, page fill or `--surface`, no floating shadows.
+- Tables (dashboard): sticky header, 1px row rules, tabular numerals, stable row ids.
+- Charts: inline SVG or CSS, no runtime chart library; axes labeled, no fake precision.
+- Simulated data: every dashboard/playground surface carries a persistent visible
+  "Simulated" badge and a footer note linking to limitations.
+
+## Content Rules
+
+- Sentence case headings. No marketing superlatives without proof.
+- Every number must be traceable to the repository (0.0972 ms, 8/10, 500 tokens, MIT).
+- No invented provider logos, customers, testimonials, or SLAs.
+- Monospace for API names, events, budgets and identifiers.
+- Copy explains the mechanism first, the benefit second.
+
+## Accessibility
+
+- WCAG 2.2 AA contrast is targeted in both schemes. Text/background pairs were checked
+  by hand against computed styles during screenshot review; there is no automated contrast
+  gate in `verify-web.py` yet. See "Known Limitations".
+- Visible focus ring: 2px `--focus-ring`, 2px offset.
+- Semantic landmarks, one H1 per route, skip link first in DOM.
+- Menus: hover open, click/keyboard toggle, Escape closes and returns focus, outside click
+  closes, `aria-expanded`/`aria-controls` correct.
+- Forms and simulation controls: labels, keyboard-operable, no pointer-only actions.

@@ -1,6 +1,6 @@
 node_modules/
-.blume/
-.content/
-dist/
-src/data/
-.env.local
+.next/
+out/
+.sites-runtime/
+*.log
+.DS_Store
