@@ -1,0 +1,62 @@
+---
+import Base from "../layouts/Base.astro";
+import { Runtime } from "../scenes/Runtime";
+import { Faq } from "../components/site/Faq";
+import { Closing } from "../components/site/Closing";
+---
+
+<Base
+  title="Runtime dashboard — Backstop"
+  description="Explore token spend, request outcomes and per-agent enforcement with simulated traffic. No keys, no network and no exporter."
+>
+  <section class="subhero">
+    <div class="shell">
+      <h1>Runtime dashboard.</h1>
+      <p>
+        Explore token spend, request outcomes and per-agent enforcement with a
+        synthetic workload. The same view runs against a real process with
+        <code> backstop dashboard</code>.
+      </p>
+    </div>
+  </section>
+
+  <section class="runtime-page">
+    <div class="shell">
+      <div class="runtime-shell">
+        <Runtime full client:load />
+      </div>
+      <div class="runtime-note">
+        <span><i aria-hidden="true"></i>Synthetic traffic</span>
+        <span>No keys · no network</span>
+        <span>Zero outbound requests from the page</span>
+      </div>
+
+      <div class="runtime-facts" data-reveal>
+        <div>
+          <strong>Runs in the process</strong>
+          <p>
+            Budgets, burn rate, AIMD concurrency, breaker state and enforcement
+            events come from the live session state.
+          </p>
+        </div>
+        <div>
+          <strong>Nothing to install</strong>
+          <p>
+            No Prometheus and no exporter. The page makes zero outbound
+            requests and stores nothing.
+          </p>
+        </div>
+        <div>
+          <strong>A view, not a system</strong>
+          <p>
+            It reads a bounded in-memory ring and an audit tail. Export to your
+            own stack for retention and alerting.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Faq client:visible />
+  <Closing />
+</Base>

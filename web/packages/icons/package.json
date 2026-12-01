@@ -1,0 +1,16 @@
+{
+  "name": "@backstop/icons",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/react": "^1.1.10"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

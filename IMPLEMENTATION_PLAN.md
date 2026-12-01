@@ -1,5 +1,12 @@
 # Backstop Web Ecosystem — Implementation Plan
 
+> **As built (2026-12-01):** the plan below was the initial Next.js static-export plan.
+> It is retained as the record of route and content decisions. The shipped implementation
+> lives in `web/` as an Astro 7 + Blume 2 marketing/docs app with a Vite 8 console; the
+> Next.js `site/` directory has been removed. Current build and verification commands are
+> `cd web && pnpm build && pnpm verify`; see `ARCHITECTURE.md`, `DEPENDENCY_DECISIONS.md`
+> and `IMPLEMENTATION_PROGRESS.md` for the as-built state.
+
 > **For agentic workers:** Work task by task. Each task ends with `npm run build` plus
 > `python3 scripts/verify-web.py`; no git repository exists in this workspace, so a
 > task is "committed" by a passing build, a passing verification run, and a line in

@@ -1,6 +1,0 @@
-node_modules/
-.next/
-out/
-.sites-runtime/
-*.log
-.DS_Store

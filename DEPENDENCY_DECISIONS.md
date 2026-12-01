@@ -1,66 +1,65 @@
 # Dependency and Stack Decisions
 
-The brief lists a preferred stack. Every item was weighed against what this repository
-already ships, what static export can support, and what the product actually needs.
-Nothing is installed unless a task requires it.
+The brief lists a preferred stack. Each item was weighed against what the product needs,
+what a static build can support, and whether the dependency earns its bytes. Nothing is
+installed that no shipped surface imports.
 
 ## Framework and build
 
 | Candidate | Decision | Reason |
 |---|---|---|
-| Astro marketing app | Rejected | The existing Next.js app already prerenders every route (`output: "export"`), passes builds, and supports the whole IA. Migration would discard working code and design work with no user-visible gain. The brief allows adapting the stack to the repository. |
-| React + Vite app | Rejected | Same as above; Next App Router covers marketing, docs, playground and dashboard in one tree. |
-| Vite monorepo / pnpm workspaces | Rejected | One app, one token set, one navigation. A workspace would duplicate config and add install/runtime complexity without a second deployable. |
-| Blume documentation | Replaced | The original export's docs shell is rebuilt in the same Next.js app so docs share tokens and navigation. |
-| Storybook | Deferred | Playwright assertions plus screenshots cover the component states this project ships. Storybook would add a second build pipeline. |
+| Astro marketing app | **Adopted** | `apps/site` renders every marketing, product, solution and utility route as static HTML, with React islands only where interaction is required. It is the smallest runtime for a content-led site. |
+| Blume documentation | **Adopted** | The repository already used Blume; `apps/site` keeps it as the docs integration (`/docs/**`, search, TOC, pager, copy-as-markdown, `llms.txt`). Docs content is generated from the repo's own `docs/*.md`. |
+| React + Vite app | **Adopted** | `apps/console` is a Vite multi-page app. The dashboard and playground need client state and URL-synced filters; a static shell per view keeps each console page small. |
+| pnpm workspaces | **Adopted** | `web/` holds two apps and four shared packages. One lockfile, one install, explicit package boundaries. |
+| Next.js | **Replaced** | The previous `site/` app was a Next static export. It is removed in the consolidation commit; the Astro + Vite split carries the same routes and design with a lighter marketing bundle. |
+| Storybook | **Deferred** | Component states are exercised by `scripts/verify.mjs` plus screenshot review. A second build pipeline is not justified for this surface count. |
 
-## UI foundations
-
-| Candidate | Decision | Reason |
-|---|---|---|
-| Base UI primitives | Not adopted yet | The interactive surfaces are menus, tabs, switches, tables and a simulator. These are implemented with native elements and a small amount of state; introducing a component runtime now would add bundle weight. Revisit if dialog/combobox complexity grows. |
-| coss UI / ReUI / Facade UI / HeroUI / Kibo / Dice / VinUI / Dashral | Not adopted | Their components assume Tailwind and their own token systems, which would fork the established CSS token foundation. Patterns are studied, not copied. |
-| shadcn CLI v4 | Not used | Same token/Tailwind conflict; no component is generated wholesale. |
-| Tailwind CSS v4 | Rejected | The shipped design system is semantic CSS custom properties. Adding Tailwind would create two styling paths. |
-| Tweakcn / shadcn create / Open Props | Not used | Palette is fixed and already encoded; external theme generators would overwrite it. |
-
-## Motion and graphics
+## Design system and styling
 
 | Candidate | Decision | Reason |
 |---|---|---|
-| Motion (Framer Motion) | Not added | GSAP, CSS transitions and the vendored stageshow runtime already cover scene playback and reveals. A second animation engine would duplicate duties. |
-| Paper Shaders / OGL / Three.js / R3F | Not added | The identity uses the supplied moonscape imagery and vector scenes; GPU shaders would raise bundle and battery cost without product meaning. |
-| Lenis | Kept | Already integrated with reduced-motion handling. |
-| GSAP | Kept | Used by the reveal system; license noted in `LICENSE_AUDIT.md`. |
-| stageshow (vendored) | Kept | Powers the guardrail scenes; license files preserved under `src/vendor/stageshow/`. |
+| Tailwind CSS v4 | **Installed, docs-only** | Blume's generated documentation CSS imports Tailwind and its typography plugin. Product components use semantic token classes; no utility strings are written by hand. |
+| shadcn/create, Tweakcn, Open Props, Radix Colors | **Not used** | The palette is fixed and encoded in `packages/tokens`. External theme generators would overwrite it. |
+| Base UI | **Evaluated, not shipped** | The interactive surfaces are menus, tabs, switches, tables and a simulator, all served by native elements plus small state. Base UI was prototyped during scaffolding; the package was removed once no surface imported it, to avoid a second interaction foundation. |
+| coss UI / ReUI / Facade UI / HeroUI / Kibo / Dice / VinUI / Dashral | **Not adopted** | Their components assume Tailwind and their own token systems, which would fork the CSS token foundation. Patterns were studied, not copied. |
+| Motion (`motion/react`) | **Re-evaluated, removed** | A token module was scaffolded (`duration`, `ease`, `fadeUp`). No shipped surface imported it: reveals use GSAP, menus use CSS transitions, and the console uses CSS keyframes. The unused package and dependency were removed rather than shipped. Motion tokens survive as CSS variables in `packages/tokens`. |
+| GSAP | **Kept** | Used by the vendored stageshow runtime and the site reveal wrapper. License noted in `LICENSE_AUDIT.md`. |
+| Lenis | **Kept** | Smooth-scroll integration already in the scene runtime, with reduced-motion handling. |
+
+## Icons and type
+
+| Candidate | Decision | Reason |
+|---|---|---|
+| Hugeicons Free | **Adopted** | `packages/icons` re-exports only the glyphs the site and console use, from `@hugeicons/core-free-icons` + `@hugeicons/react`. One stroke family across both apps. |
+| Simple Icons | **Not adopted** | Integration names are set in text and icon marks; provider logos would imply endorsement and add trademark obligations. |
+| Lucide | **Vendor-only** | Required inside `src/scenes/*` and `src/vendor/stageshow` where the repo's pre-existing scene code already used it. Not imported by any new marketing or console component. |
+| Hubot Sans, Geist, Geist Mono | **Adopted** | `packages/typography` self-hosts all three through Fontsource variable packages: Hubot Sans for headings, Geist for interface, Geist Mono for code and technical labels. |
 
 ## Data, charts, tables
 
 | Candidate | Decision | Reason |
 |---|---|---|
-| TanStack Query | Not needed | Static export has no server state layer; the dashboard adapter is synchronous and build-time. |
-| TanStack Table / Virtual | Not adopted | Dashboard tables are small, fixed simulated datasets with client-side filtering. Virtualisation would add a dependency for no measurable need. Revisit if real telemetry volume demands it. |
-| Tremor / uPlot / ECharts | Not adopted | Dashboard and playground charts are inline SVG from deterministic data. A chart library would inflate the static bundle for a handful of series. |
-| React Flow | Not adopted | Agent topology is illustrated with static SVG/CSS diagrams; an interactive graph editor is not a supported feature. |
-| cmdk | Deferred | Documentation search is a lightweight client-side filter over the docs manifest; a command palette can be layered onto it later if navigation grows. |
-| Sonner | Not adopted | Notifications are not part of the static marketing/docs experience; the playground reports inline. |
-| xterm.js | Not adopted | No terminal emulation is required; code blocks are static with copy controls. |
-| Shiki | Not adopted | Existing code block styling is token-based CSS with manual highlighting in scene demos; adding a WASM highlighter would dominate the marketing bundle. |
-| Simple Icons | Not adopted | Integrations are named in text with Lucide marks; provider logos would imply endorsement and add trademark obligations. |
+| TanStack Query | **Not adopted** | No server state: the console reads a deterministic fixture synchronously at module load. |
+| TanStack Table / Virtual | **Not adopted** | The request explorer filters and sorts a fixed fixture of a few dozen rows. Virtualisation would add a dependency for no measurable need. Revisit when a live telemetry feed lands. |
+| Tremor / uPlot / ECharts | **Not adopted** | Charts are inline SVG generated from deterministic data. A chart runtime would inflate the console bundle for a handful of series. |
+| React Flow | **Not adopted** | Agent topology is illustrated with static SVG/CSS; an interactive graph editor is not a supported feature. |
+| cmdk | **Deferred** | Console navigation is a 16-link sidebar; docs have Blume search. A command palette can be layered on later if navigation grows. |
+| Sonner | **Not adopted** | Console actions are read-only; the playground reports inline. No toast surface exists to standardize. |
+| xterm.js | **Not adopted** | No terminal emulation is required; command blocks are static with copy controls. |
+| Shiki | **Via Blume** | Documentation code blocks are highlighted by Blume's Shiki configuration (github-light / github-dark). Marketing code blocks remain token-styled CSS. |
 
 ## Verification
 
 | Candidate | Decision | Reason |
 |---|---|---|
-| Playwright (Node) | Not installed | The environment already has Playwright with Chromium via the Python binding at the standard browser cache path. `scripts/verify-web.py` uses it without adding a package or downloading a second browser. If a Node-native harness is required later, it can wrap the same assertions. |
-| Vitest / Jest | Not adopted | There is no unit-test runner in the repository. Simulation and content invariants are asserted through the Playwright harness against the rendered UI, which also proves the copy and controls match. |
+| Playwright (Python binding) | **Used for QA only** | The environment already provides Chromium in the Playwright cache. Screenshot review runs through a local script; no Node Playwright package is added to the workspace. |
+| `scripts/verify.mjs` | **Adopted** | Route completeness, internal-link resolution and static `<main>` checks over `web/dist`. Runs in Node with no extra dependency. |
+| Vitest / Jest | **Not adopted** | There is no unit-test runner in the repository. Pure helpers are exercised through the rendered UI and the verification script. |
 
-## Fonts and icons
+## Known toolchain warning
 
-| Candidate | Decision | Reason |
-|---|---|---|
-| Hubot Sans headings | Not adopted | The established Inter Tight heading system is approved and already shipped; swapping faces would restyle every page and invalidate the visual baseline. Documented as a deliberate deviation. |
-| Geist Sans | Not adopted | Inter Tight is the approved interface face. |
-| Geist Mono | Kept | Already used for code and technical labels via `@fontsource-variable/geist-mono`. |
-| Hugeicons | Not adopted | Lucide is already installed, consistently weighted, and used throughout. Mixing families would break icon consistency. |
-| Lucide | Kept | ISC licensed, tree-shakeable, already in use. |
+- `@vitejs/plugin-react@6.3.0` declares a peer range for `oxc-transform-react`
+  (`>=0.152 <0.157`) while the resolved version is `0.145.0`. pnpm prints a peer warning;
+  builds and hydration are unaffected, and the console ships successfully. Revisit when
+  the plugin's peer range and the resolved OXC version converge.

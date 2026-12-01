@@ -1,0 +1,67 @@
+import { defineConfig } from "blume";
+
+/**
+ * Docs are mounted at /docs; the marketing pages in src/pages own the root.
+ * Content is copied from the repository's `docs/` folder by
+ * scripts/prepare-content.mjs so there is exactly one source of truth.
+ */
+export default defineConfig({
+  title: "Backstop",
+  description:
+    "Hard limits for AI agents. Token and dollar budgets, circuit breaking, priority admission and a spend ledger — in-process, with no proxy.",
+
+  logo: {
+    image: "/mark.svg",
+    text: "Backstop",
+    href: "/",
+  },
+
+  basePath: "/docs",
+
+  content: {
+    root: ".content",
+  },
+
+  theme: {
+    accent: "violet",
+    radius: "sm",
+    mode: "system",
+  },
+
+  github: {
+    owner: "RavaniRoshan",
+    repo: "backstop",
+    branch: "main",
+  },
+
+  footer: {
+    copyright: `© ${new Date().getFullYear()} Backstop — MIT licensed`,
+    links: [
+      { label: "Product", href: "/" },
+      { label: "Get started", href: "/get-started/" },
+      { label: "Security", href: "/security/" },
+      { label: "Benchmarks", href: "/benchmarks/" },
+      { label: "Console", href: "/dashboard/" },
+    ],
+    socials: {
+      github: "https://github.com/RavaniRoshan/backstop",
+    },
+  },
+
+  seo: {
+    sitemap: true,
+    robots: true,
+    structuredData: true,
+  },
+
+  agents: {
+    llmsTxt: true,
+  },
+
+  feedback: false,
+
+  deployment: {
+    site: process.env.SITE_URL ?? "https://ravaniroshan.github.io/backstop",
+    base: process.env.SITE_BASE ?? "",
+  },
+});

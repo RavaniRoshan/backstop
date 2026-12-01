@@ -1,0 +1,171 @@
+---
+import Base from "../layouts/Base.astro";
+import { ButtonLink } from "../components/site/ButtonLink";
+import { PageHero } from "../components/site/PageHero";
+import { REPO } from "../lib/content";
+
+const matrix = [
+  { client: "OpenAI Python", pkg: "openai >=2.37,<4", runtime: "Python 3.10 to 3.12", status: "Wrapped" },
+  { client: "Anthropic Python", pkg: "anthropic >=0.98,<2", runtime: "Python 3.10 to 3.12", status: "Wrapped" },
+  { client: "Prometheus", pkg: "backstop-ai[metrics]", runtime: "prometheus-client >=0.20", status: "Metrics export" },
+  { client: "OpenTelemetry", pkg: "backstop-ai[otel]", runtime: "opentelemetry-sdk >=1.20", status: "Metrics export" },
+  { client: "HTTP proxy", pkg: "backstop serve", runtime: "backstop-ai[fastapi]", status: "Optional mode" },
+  { client: "Redis", pkg: "backstop-ai[redis]", runtime: "Shared budgets", status: "Optional" },
+  { client: "OpenAI TypeScript", pkg: "backstop-ai on npm", runtime: "Node.js", status: "Partial port" },
+];
+
+const outside = [
+  "No Datadog exporter is shipped. Backstop emits Prometheus and OpenTelemetry metrics; forwarding them to a backend is your job, and the repository ships a Prometheus alert rule set as a starting point.",
+  "No hosted control plane and no central key store. virtual_keys maps a caller key to a tenant and secret_provider resolves provider secrets, but both are indirection over keys you already hold.",
+  "Not a multi-provider router. The fallback chain stays within one provider; use LiteLLM or similar for cross-provider fallback.",
+  "Not LangGraph- or CrewAI-native. Those frameworks work at the SDK level only, with no framework-specific hooks.",
+  "The TypeScript port covers a subset of the Python surface: no spend ledger, shadow mode or dollar budgets.",
+  "Backstop does not install import hooks or monkey-patch the provider client. It replaces the HTTP transport of a client you construct.",
+];
+---
+
+<Base
+  title="Integrations — Backstop"
+  description="Backstop wraps the OpenAI and Anthropic Python clients in-process, emits Prometheus or OpenTelemetry metrics, and offers an optional proxy mode and Redis budgets."
+>
+  <PageHero
+    eyebrow="Integrations"
+    title="Runs inside the client you already call."
+    lede="Backstop wraps the provider client you already construct. Your application code keeps calling the SDK method it called before; the guardrail checks happen on the transport underneath."
+  >
+    <ButtonLink href="/docs/">Get started</ButtonLink>
+    <ButtonLink variant="ghost" href="/docs/architecture/">Read the architecture</ButtonLink>
+  </PageHero>
+
+  <section class="page-section page-section--flush">
+    <div class="shell">
+      <dl class="product-metrics" data-reveal>
+        <div>
+          <dt>Wrapped clients</dt>
+          <dd>OpenAI, Anthropic</dd>
+        </div>
+        <div>
+          <dt>Python runtime</dt>
+          <dd>3.10 to 3.12</dd>
+        </div>
+        <div>
+          <dt>TypeScript</dt>
+          <dd>Partial OpenAI port</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="page-section">
+    <div class="shell">
+      <div class="section-head" data-reveal>
+        <h2>The support matrix.</h2>
+        <p>
+          Pinned ranges are the versions the wrapper is built against, not a
+          promise about future majors.
+        </p>
+      </div>
+      <div class="doc-table" data-reveal>
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Package</th>
+              <th>Runtime</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.map((row) => (
+              <tr>
+                <td>{row.client}</td>
+                <td><code>{row.pkg}</code></td>
+                <td>{row.runtime}</td>
+                <td>{row.status}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-section">
+    <div class="shell">
+      <div class="split">
+        <div class="split-copy" data-reveal>
+          <p class="page-eyebrow">Transport detection</p>
+          <h2>Built from the SDK's own HTTP module.</h2>
+          <p>
+            Backstop detects whether the wrapped client uses <code>httpx</code> on
+            older SDK majors or <code>httpx2</code> on newer ones, then builds its
+            transport from that module. Wrapping sets the client to{" "}
+            <code>max_retries=0</code> because the guardrail has to see and stop
+            each attempt.
+          </p>
+          <p>
+            Budget errors inherit from the provider's own error type, so an
+            existing <code>except</code> clause still matches.
+          </p>
+          <p class="section-link">
+            <a class="link-arrow" href="/docs/architecture/">
+              How the request path works
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </p>
+        </div>
+        <div class="split-visual" data-reveal>
+          <div class="doc-flow" aria-label="Client to Backstop to provider">
+            <span>Your SDK client</span>
+            <i aria-hidden="true">→</i>
+            <span>Backstop transport</span>
+            <i aria-hidden="true">→</i>
+            <span>Provider</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-section">
+    <div class="shell">
+      <div class="section-head" data-reveal>
+        <h2>What is not wrapped.</h2>
+        <p>
+          Scope stays explicit so a missing exporter never looks like a broken
+          integration.
+        </p>
+      </div>
+      <ul class="product-steps" data-reveal>
+        {outside.map((item) => (
+          <li>
+            <span class="product-step-index" aria-hidden="true">—</span>
+            <div><p>{item}</p></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="page-section page-section--last">
+    <div class="shell">
+      <div class="page-cta" data-reveal>
+        <div>
+          <p class="page-eyebrow">Next</p>
+          <h2>Wrap your first client.</h2>
+          <p>
+            Install the package, run the keyless verification, and put a token
+            ceiling on the client your agent already uses.
+          </p>
+        </div>
+        <div class="page-cta-actions">
+          <ButtonLink href="/get-started/">Get started</ButtonLink>
+          <ButtonLink variant="ghost" href={REPO} external>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            View on GitHub
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

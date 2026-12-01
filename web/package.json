@@ -1,0 +1,12 @@
+{
+  "name": "backstop-web",
+  "private": true,
+  "packageManager": "pnpm@10.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @backstop/site dev",
+    "build": "pnpm --filter @backstop/site build && pnpm --filter @backstop/console build && node scripts/compose.mjs",
+    "preview": "python3 -m http.server 3002 --directory dist",
+    "typecheck": "pnpm -r typecheck",
+    "verify": "node scripts/verify.mjs"
+  }
+}

@@ -1,0 +1,64 @@
+---
+import "@backstop/tokens/marketing.css";
+import "../styles/globals.css";
+import "@backstop/typography";
+import "../scenes/scenes.css";
+
+import { Nav } from "../components/site/Nav";
+import { Footer } from "../components/site/Footer";
+import { Reveal } from "../components/site/Reveal";
+
+interface Props {
+  title: string;
+  description: string;
+  ogTitle?: string;
+  canonical?: string;
+}
+
+const {
+  title,
+  description,
+  ogTitle = title,
+  canonical,
+} = Astro.props;
+
+const siteUrl = "https://ravaniroshan.github.io/backstop";
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, siteUrl).toString();
+
+const themeScript = `(function(){try{var k="backstop-theme";var m=localStorage.getItem(k);if(m!=="light"&&m!=="dark"){m="system";}var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.setAttribute("data-theme",d?"dark":"light");r.setAttribute("data-theme-mode",m);}catch(e){}})();`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/icon.svg" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Backstop" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${siteUrl}/assets/og.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${siteUrl}/assets/og.jpg`} />
+    <script is:inline set:html={themeScript} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <Nav client:load />
+    <main id="content">
+      <slot />
+    </main>
+    <Footer client:load />
+    <Reveal client:load />
+  </body>
+</html>

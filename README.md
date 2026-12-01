@@ -581,7 +581,7 @@ See [docs/benchmarks.md](docs/benchmarks.md).
 | Page | What it covers |
 |---|---|
 | [docs/index.md](docs/index.md) | The documentation index — what to read, and in what order |
-| [site/](site/) | The website: the marketing page and this documentation, built from `docs/` — live at [ravaniroshan.github.io/backstop](https://ravaniroshan.github.io/backstop/) |
+| [web/](web/) | The website, docs, playground and console: an Astro + Blume marketing app and a Vite console, built from `docs/` — live at [ravaniroshan.github.io/backstop](https://ravaniroshan.github.io/backstop/) |
 | [docs/quickstart.md](docs/quickstart.md) | Install to first guarded request, in six steps |
 | [docs/install.md](docs/install.md) | Every install path, including air-gapped |
 | [docs/architecture.md](docs/architecture.md) | How the transport, the ledger and the gate fit together |

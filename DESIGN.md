@@ -22,8 +22,13 @@ shared across both scopes.
 
 | Role | Token | Face | Usage |
 |---|---|---|---|
-| Interface + headings | `--font-sans` | Inter Tight Variable | Body, UI, section headings |
+| Headings | `--font-heading` | Hubot Sans Variable | Page and section headings, display type |
+| Interface | `--font-sans` | Geist Variable | Body copy, UI labels, controls |
 | Code + technical labels | `--font-mono` | Geist Mono Variable | Code blocks, eyebrows, metrics, IDs |
+
+All three are self-hosted through Fontsource variable packages in
+`web/packages/typography`. Documentation pages render in Blume's own shell (Inter / IBM
+Plex Mono); see `KNOWN_LIMITATIONS.md`.
 
 - Headings: tight tracking (`-0.03em` to `-0.04em`), weights 500–600, no letterspacing on
   body.
@@ -34,7 +39,7 @@ shared across both scopes.
 
 ## Color
 
-All color comes from `app/globals.css` tokens. Component CSS must not introduce hex values
+All color comes from `web/packages/tokens/src/marketing.css` tokens. Component CSS must not introduce hex values
 except inside the isolated scene overrides already documented.
 
 | Token | Light | Dark | Use |
@@ -61,7 +66,7 @@ Status must never be conveyed by color alone: pair with a label or icon.
 
 ## App scope — runtime console palette
 
-`app/app-theme.css` remaps the same semantic token names inside `.app-theme`; every app
+`web/packages/tokens/src/console.css` remaps the same semantic token names inside `.app-theme`; every app
 component consumes those tokens, so no app component hardcodes a hex value. The scope
 resolves its palette from the same `data-theme` attribute as the rest of the site, so the
 console follows the device preference until the visitor makes an explicit choice.
@@ -94,12 +99,12 @@ Rules for the app scope:
 ## Theming
 
 - One attribute drives every surface: `<html data-theme="light|dark">`, written by an
-  inline script in `app/layout.tsx` before first paint so no flash occurs.
+  inline script in the site layouts and console HTML shells before first paint so no flash occurs.
 - Two modes exist: `system` (default) and `explicit`. `system` reads
   `prefers-color-scheme`; `explicit` is stored under `localStorage["backstop-theme"]`.
 - The toggle cycle is `system → opposite of resolved → system`. Returning to `system`
   clears the stored key, so following the device preference is always recoverable in one
-  click. `lib/theme.ts` owns the cycle; `components/site/ThemeToggle.tsx` renders it.
+  click. `apps/site/src/lib/theme.ts` owns the cycle; `apps/site/src/components/site/ThemeToggle.tsx` renders it.
 - `data-theme-mode` mirrors the mode for styling and for tests.
 - Dark palettes are keyed only on `:root[data-theme="dark"]`; no palette is duplicated in
   a media query. Marketing, docs, dashboard and playground all read the same tokens.
@@ -157,7 +162,7 @@ Rules for the app scope:
 
 - WCAG 2.2 AA contrast is targeted in both schemes. Text/background pairs were checked
   by hand against computed styles during screenshot review; there is no automated contrast
-  gate in `verify-web.py` yet. See "Known Limitations".
+  gate in `scripts/verify.mjs` yet. See "Known Limitations".
 - Visible focus ring: 2px `--focus-ring`, 2px offset.
 - Semantic landmarks, one H1 per route, skip link first in DOM.
 - Menus: hover open, click/keyboard toggle, Escape closes and returns focus, outside click

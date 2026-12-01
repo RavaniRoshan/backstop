@@ -3,8 +3,9 @@
 ## Data and backend
 
 - **No live telemetry API is available in this repository.** The dashboard and its
-  subpages render a deterministic simulated dataset through `lib/telemetry.ts`. Every
-  surface carries a "Simulated" label. No request is made to a Backstop runtime.
+  subpages render a deterministic simulated dataset through
+  `web/apps/console/src/lib/telemetry.ts`. Every surface carries a "Simulated data" chip.
+  No request is made to a Backstop runtime.
 - **No authentication or control-plane API.** Dashboard settings are read-only; no
   mutation is sent anywhere. Do not represent them as operational.
 - **The playground is a browser simulation.** It implements the documented budget
@@ -38,21 +39,26 @@ content exists.
 
 ## Platform
 
-- Static export (`output: "export"`): no server rendering at request time, no cookies, no
-  API routes, no middleware. Any future live dashboard requires a separate hosted
-  service and an adapter implementing `TelemetryAdapter`.
-- The site is deployed under a configurable base URL: `NEXT_PUBLIC_SITE_URL` at build
-  time for metadata, `SITE_URL` for `scripts/postbuild.mjs`. Defaults target
-  `https://ravaniroshan.github.io/backstop`. No `basePath` is set, so assets resolve from
-  the domain root.
-- Documentation search is client-side over a static manifest; there is no full-text index
-  service.
+- Static output (`web/dist`): the Astro site is prerendered and the console is a Vite
+  multi-page app; there is no server rendering at request time, no cookies and no API
+  routes. Any future live dashboard requires a separate hosted service and an adapter
+  matching the shape of `apps/console/src/lib/telemetry.ts`.
+- Canonical URLs and social images target `https://ravaniroshan.github.io/backstop`
+  (set in `apps/site/src/layouts/Base.astro` and `astro.config.mjs`). Assets resolve from
+  the domain root; hosting under a subpath would require setting Astro's `base` and
+  rebuilding.
+- Documentation search is Blume's client-side index over the generated docs manifest;
+  there is no full-text index service.
 
 ## Documentation scope
 
-- Docs are rendered from the repository's own `docs/*.md` through `lib/docs.ts`, not
-  restated in hand-written pages. Editing `docs/` changes the site on the next build.
-  `llms.txt` and `docs/assets/` are copied into `public/` by `scripts/prepare-docs.mjs`.
+- Documentation chrome is Blume's own shell, so docs pages use Blume's Inter / IBM Plex
+  Mono and its violet accent rather than `packages/typography`. Content, routes, theme
+  attribute and search are shared; the docs header is not the marketing nav.
+- Docs are rendered from the repository's own `docs/*.md` through Blume, copied into
+  `apps/site/.content` by `apps/site/scripts/prepare-content.mjs`, not restated in
+  hand-written pages. Editing `docs/` changes the site on the next build. `llms.txt` and
+  `docs/assets/` are copied into `public/` by the same script.
 - The pages are only as current as `docs/`; a runtime change that does not update the
   markdown is invisible to the site.
 - The TypeScript SDK is described as a partial OpenAI port — no ledger, shadow mode or
@@ -62,12 +68,12 @@ content exists.
 
 ## Verification
 
-- Playwright is the Python binding already installed in this environment; no Node
-  Playwright package is added. `scripts/verify-web.py` must run after `npm run build`
-  with a static server on port 3001.
+- `scripts/verify.mjs` runs with Node and no extra dependency after `pnpm build`. It
+  checks routes, static `<main>` landmarks and internal links, not behavior. Screenshot
+  QA uses the Python Playwright binding and the Chromium already in the local cache,
+  served from `web/dist` on port 3002.
 - Performance budgets are measured locally only. Field Core Web Vitals cannot be reported
   without real traffic.
 - Visual regression is screenshot review, not pixel-diff automation.
-- There is no automated contrast check and no axe-core pass. Headings-visible, keyboard,
-  overflow and reduced-motion checks run in `verify-web.py`; contrast is a manual review
-  item.
+- There is no automated contrast check and no axe-core pass. Contrast, keyboard behavior
+  and reduced-motion states are manual/screenshot review items.

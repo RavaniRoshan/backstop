@@ -1,0 +1,10 @@
+{
+  "name": "@backstop/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./marketing.css": "./src/marketing.css",
+    "./console.css": "./src/console.css"
+  }
+}

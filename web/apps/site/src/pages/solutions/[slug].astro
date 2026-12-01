@@ -1,0 +1,15 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SolutionPageView } from "../../components/site/SolutionPageView";
+import { solutionBySlug, solutionPages } from "../../lib/ecosystem";
+
+export function getStaticPaths() {
+  return solutionPages.map((page) => ({ params: { slug: page.slug } }));
+}
+
+const page = solutionBySlug(Astro.params.slug ?? "")!;
+---
+
+<Base title={`${page.title} — Backstop`} description={page.lede}>
+  <SolutionPageView page={page} client:load />
+</Base>

@@ -1,0 +1,15 @@
+---
+import Base from "../../layouts/Base.astro";
+import { ProductPageView } from "../../components/site/ProductPageView";
+import { capabilityBySlug, capabilityPages } from "../../lib/ecosystem";
+
+export function getStaticPaths() {
+  return capabilityPages.map((page) => ({ params: { slug: page.slug } }));
+}
+
+const page = capabilityBySlug(Astro.params.slug ?? "")!;
+---
+
+<Base title={`${page.title} — Backstop`} description={page.lede}>
+  <ProductPageView page={page} client:load />
+</Base>

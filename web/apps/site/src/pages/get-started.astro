@@ -1,0 +1,143 @@
+---
+import Base from "../layouts/Base.astro";
+import { ButtonLink } from "../components/site/ButtonLink";
+import { CodeBlock } from "../components/site/CodeBlock";
+import { PageHero } from "../components/site/PageHero";
+import { ProviderPicker } from "../components/site/ProviderPicker";
+import { REPO } from "../lib/content";
+
+const verifyCode = "backstop verify";
+
+const steps = [
+  {
+    title: "Install the SDK",
+    body: "Use Python 3.10 to 3.12. The base package wraps OpenAI; the Anthropic extra installs the client the wrapper expects.",
+  },
+  {
+    title: "Wrap the client",
+    body: "Pass the provider client to Backstop.wrap with a token budget. The returned object keeps the provider interface, and the client moves to max_retries=0.",
+  },
+  {
+    title: "Verify without a key",
+    body: "The verification runs enforcement against a local mock transport. Under a 500-token budget it admits two calls and blocks eight, saving 2,000 tokens.",
+  },
+  {
+    title: "Choose the next surface",
+    body: "Read the capability pages for circuit breaking, concurrency and isolation, or run the interactive guardrail demos.",
+  },
+];
+---
+
+<Base
+  title="Get started — Backstop"
+  description="Install the Backstop Python SDK, pick OpenAI or Anthropic, wrap the client with a token budget, and run the keyless verification in four steps."
+>
+  <PageHero
+    eyebrow="Get started"
+    title="Four steps to a hard token ceiling."
+    lede="Install the package, wrap the client you already use, run the keyless verification, then point your agent at the limit. No API key is needed to see enforcement work."
+  >
+    <ButtonLink href="/docs/">Read the quickstart</ButtonLink>
+    <ButtonLink variant="ghost" href="/playground/">Try the playground</ButtonLink>
+  </PageHero>
+
+  <section class="page-section page-section--flush">
+    <div class="shell">
+      <div class="section-head" data-reveal>
+        <h2>Pick your provider.</h2>
+        <p>
+          Both clients take the same wrap call. Only the install line and the
+          imported class change.
+        </p>
+      </div>
+      <ProviderPicker client:visible />
+    </div>
+  </section>
+
+  <section class="page-section">
+    <div class="shell">
+      <ol class="product-steps" data-reveal>
+        {steps.map((step, index) => (
+          <li>
+            <span class="product-step-index">{String(index + 1).padStart(2, "0")}</span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+              {index === 2 ? (
+                <div class="product-inline">
+                  <CodeBlock code={verifyCode} label="Shell" client:visible />
+                </div>
+              ) : null}
+              {index === 3 ? (
+                <div class="page-actions">
+                  <ButtonLink href="/docs/" size="sm">Documentation</ButtonLink>
+                  <ButtonLink variant="ghost" size="sm" href="/guardrails/">Guardrail demos</ButtonLink>
+                </div>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="page-section">
+    <div class="shell product-body">
+      <div class="product-steps-col">
+        <p class="page-eyebrow">What the wrap preserves</p>
+        <h2>Your call sites do not change.</h2>
+        <p>
+          The wrapper installs a transport and returns the same client type.
+          Budget errors subclass the provider error, so an existing
+          <code>except</code> clause still matches.
+        </p>
+        <p class="section-link">
+          <a class="link-arrow" href="/docs/">
+            Python SDK guide
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </p>
+      </div>
+      <aside class="product-aside">
+        <div class="product-panel" data-reveal>
+          <p class="product-panel-label">Not changed</p>
+          <ul class="product-list">
+            <li>The provider interface and method signatures.</li>
+            <li>The credential the client already holds.</li>
+            <li>The provider error hierarchy.</li>
+          </ul>
+        </div>
+        <div class="product-panel" data-reveal>
+          <p class="product-panel-label">Changed</p>
+          <ul class="product-list">
+            <li>The HTTP transport is replaced.</li>
+            <li>Client retries move to the guardrail.</li>
+            <li>A budget, circuit and queue are attached.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="page-section page-section--last">
+    <div class="shell">
+      <div class="page-cta" data-reveal>
+        <div>
+          <p class="page-eyebrow">Next</p>
+          <h2>Read the contract, then ship it.</h2>
+          <p>
+            The architecture reference covers the request path, retries and
+            provider ranges. The repository has the full source.
+          </p>
+        </div>
+        <div class="page-cta-actions">
+          <ButtonLink href="/docs/architecture/">Architecture</ButtonLink>
+          <ButtonLink variant="ghost" href={REPO} external>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            View on GitHub
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
