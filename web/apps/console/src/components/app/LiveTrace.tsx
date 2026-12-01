@@ -37,7 +37,7 @@ export function LiveTrace({ rows }: { rows: RequestRow[] }) {
       <header className="app-panel-head">
         <h2 id="tail-title">Live tail</h2>
         <span>
-          {count} of {rows.length} · simulated
+          {count} of {rows.length}
         </span>
       </header>
 

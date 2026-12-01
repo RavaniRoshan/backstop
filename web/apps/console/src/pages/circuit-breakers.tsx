@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { telemetry } from "@/lib/telemetry";
@@ -34,6 +35,12 @@ export default function CircuitBreakersPage() {
         <span className="app-chip">{breakers.length} circuits</span>
       </PageHead>
 
+      {breakers.length === 0 ? (
+        <EmptyState title="No breakers reported">
+          Breaker state lives with the wrapped client and is reported here. No
+          adapter is connected in this build.
+        </EmptyState>
+      ) : (
       <div className="app-grid">
         {breakers.map((breaker) => (
           <section className="app-panel" key={breaker.id} aria-labelledby={breaker.id}>
@@ -69,6 +76,7 @@ export default function CircuitBreakersPage() {
           </section>
         ))}
       </div>
+      )}
 
       <section className="app-panel" aria-labelledby="states-title">
         <header className="app-panel-head">

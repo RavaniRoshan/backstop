@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { telemetry } from "@/lib/telemetry";
@@ -27,7 +28,7 @@ export default function ObservabilityPage() {
         title="Observability"
         lede="Backstop emits metrics and an event tail. Forwarding them to a backend is your job; the repository ships a Prometheus alert rule set as a starting point."
       >
-        <span className="app-chip">2 exporters</span>
+        <span className="app-chip">Prometheus · OTLP</span>
       </PageHead>
 
       <div className="app-grid">
@@ -47,6 +48,12 @@ export default function ObservabilityPage() {
           <h2 id="event-tail-title">Local event tail</h2>
           <span>Bounded in memory</span>
         </header>
+        {events.length === 0 ? (
+          <EmptyState title="No events recorded">
+            The in-memory tail fills as enforcement decisions arrive. No adapter
+            is connected in this build.
+          </EmptyState>
+        ) : (
         <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
@@ -75,6 +82,7 @@ export default function ObservabilityPage() {
             </tbody>
           </table>
         </div>
+        )}
         <p className="app-panel-note">
           The tail is a view, not a system. Export to your own stack for
           retention and alerting.

@@ -1,6 +1,7 @@
+import { EmptyState } from "@/components/app/EmptyState";
 import { LiveTrace } from "@/components/app/LiveTrace";
 import { PageHead } from "@/components/app/PageHead";
-import { telemetry } from "@/lib/telemetry";
+import { telemetry, workspace } from "@/lib/telemetry";
 
 export default function LiveTracesPage() {
   const rows = telemetry.requests();
@@ -12,10 +13,17 @@ export default function LiveTracesPage() {
         title="Live traces"
         lede="A deterministic replay of the fixture's request tail. Playback timing is identical on every run, and no provider is contacted."
       >
-        <span className="app-chip">Replay</span>
+        <span className="app-chip">{workspace.simulated ? "Replay" : "Not connected"}</span>
       </PageHead>
 
-      <LiveTrace rows={rows} />
+      {rows.length === 0 ? (
+        <EmptyState title="No decisions to replay">
+          A trace replay needs a recorded request tail. Connect an adapter to
+          stream decisions, or use the demo build to watch a deterministic run.
+        </EmptyState>
+      ) : (
+        <LiveTrace rows={rows} />
+      )}
 
       <section className="app-panel">
         <header className="app-panel-head">

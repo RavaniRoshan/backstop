@@ -23,6 +23,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const current = normalize(pathname);
   const theme = useResolvedTheme();
   const reduceMotion = useReducedMotion() || readReducedMotion();
@@ -48,9 +50,32 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      closeButton.current?.focus();
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = previous;
+      };
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      trigger.current?.focus();
+    }
+  }, [open]);
+
   return (
     <div className="app-theme app-frame">
-      <aside className="app-side" data-open={open ? "true" : undefined}>
+      <a className="skip" href="#app-content">
+        Skip to content
+      </a>
+      <aside
+        className="app-side"
+        id="app-side"
+        data-open={open ? "true" : undefined}
+      >
         <div className="app-side-head">
           <Link className="app-brand" href="/" aria-label="Backstop home">
             <Mark size={20} />
@@ -58,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <i>console</i>
           </Link>
           <button
+            ref={closeButton}
             type="button"
             className="app-side-close"
             aria-label="Close console navigation"
@@ -125,6 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             className="app-menu"
             aria-expanded={open}
+            aria-controls="app-side"
             aria-label="Open console navigation"
             onClick={() => setOpen((value) => !value)}
           >

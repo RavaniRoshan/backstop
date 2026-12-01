@@ -93,8 +93,9 @@ Rules for the app scope:
   marketing chrome.
 - Charts use `--violet` for allowed volume and `--danger` for blocked volume; the legend
   repeats the labels so color is never the only signal.
-- The top bar always shows a visible "Simulated data" badge until a real telemetry
-  adapter is wired in.
+- The top bar shows a visible "Simulated data" badge in the fixture build. A live build
+  with no adapter instead shows a neutral "No adapter" chip, and every data surface
+  renders an explanatory empty state.
 
 ## Theming
 
@@ -115,6 +116,27 @@ Rules for the app scope:
 
 - Radii: 2px for chips, 4px for buttons, 6–8px for scene cards, 10px for window shells.
   Page sections and marketing cards are square.
+
+### Console geometry
+
+The console is the deliberate exception: it reads as a machined operator surface, so
+corners are softly broken inside `.app-theme` only. Tokens live at the top of
+`web/apps/console/src/styles/app-theme.css`.
+
+| Token | Value | Use |
+|---|---|---|
+| `--app-r-xs` | 4px | Pills, chips, code, `kbd`, palette/select items, sim badge |
+| `--app-r-control` | 6px | Inputs, buttons, segments, select trigger, toasts, first-run steps |
+| `--app-r-panel` | 8px | Panels, KPI cards, breakers, empty states, first-run card |
+| `--app-r-popover` | 10px | Command palette, select popup |
+| `--app-r-dialog` | 12px | Inspector drawer (left edge; 0 below 560px) |
+
+- Nested-radius rule: a control inset in a rounded panel uses the inward radius
+  (control 6px inside panel 8px), never the panel radius — identical radii pinch.
+- Panels that clip (panels, KPIs, empty states) set `overflow: hidden` so inner rules
+  cannot escape the corner.
+- Switches stay at 999px; the marketing scope keeps square geometry and 2/4px chips and
+  buttons.
 - Borders: 1px `--line`; 1px `--line-strong` on hover/focus contexts.
 - Shadows: none on marketing surfaces; scene cards may use a single soft shadow already
   defined for realism.
@@ -141,6 +163,48 @@ Rules for the app scope:
   static strip under `prefers-reduced-motion`; decorative, with an sr-only item list.
 - No scroll hijacking. Lenis is optional smooth scrolling, never a scroll-jack.
 
+### Console motion
+
+Console chrome is curve-based and never longer than 300 ms. Tokens sit beside the radius
+tokens in `app-theme.css`.
+
+| Token | Value | Use |
+|---|---|---|
+| `--app-t-fast` | 100 ms | Hover, press, color and border swaps |
+| `--app-t-normal` | 180 ms | Backdrop fade, page fade |
+| `--app-t-moderate` | 280 ms | Panel rise, chart bars, nav marker, drawer slide |
+| `--app-ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Entrances, chart reveals |
+| `--app-ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Two-way transitions |
+| `--app-ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Inspector sheet |
+
+- Press feedback is `scale(0.97)` on standalone controls only — never on a control inside
+  a shared group (segments, switches).
+- Entrance: panels and KPIs rise 6px with a 40/80/120 ms stagger, capped at 120 ms.
+- Chart bars reveal once with `scaleY` and an 18 ms-per-column delay.
+- The command palette stays instant: it is a keyboard-first surface.
+- The Base UI select popup animates `translate` (not `transform`) because Base UI positions
+  the element with `transform`.
+- Both `prefers-reduced-motion` and the session reduce-motion switch remove movement and
+  keep only opacity; the inspector still opens and closes.
+
+## Telemetry modes
+
+The console ships two data modes behind a build-time alias (`@workspace` in
+`apps/console/vite.config.ts`):
+
+- **demo** (default `pnpm build`): fixtures from `src/data/demo.ts`; the shell shows
+  "Simulated data", Overview shows the first-run path, and every data surface is labelled
+  as a fixture.
+- **live** (`pnpm build:live`, used by `pnpm build:production` and Vercel): the alias
+  resolves `src/data/live.ts`, an empty adapter. The fixture module is never in the module
+  graph, so no fixture code or identifier can be emitted. The shell shows "No adapter" and
+  every surface renders an explanatory empty state.
+- The gate `pnpm verify:workspace` builds both modes and greps the emitted console JS for
+  fixture sentinels (`research-agent`, `batch-indexer`, `req_09f41c`, `budget-research`):
+  the live build must be clean and the demo build must contain them.
+- `src/lib/telemetry.ts` holds only types, the `TelemetryAdapter` interface, and the
+  re-export, so pages import data from one site and components keep type-only imports.
+
 ## Components
 
 - Buttons: square-ish 4px radius, 1px border for secondary, solid violet for primary,
@@ -156,8 +220,10 @@ Rules for the app scope:
 - Feedback: sonner toast, lower right, surface fill and hairline border; confirms local UI
   actions only, never implies a runtime mutation.
 - Overlays portalled outside `.app-frame` carry `app-theme` so tokens survive the portal.
-- Simulated data: every dashboard/playground surface carries a persistent visible
-  "Simulated" badge and a footer note linking to limitations.
+- Telemetry is explicit about provenance: the demo build carries a persistent
+  "Simulated data" chip and a first-run panel that says the workspace is a fixture; the
+  live build says "No adapter" and every data surface explains the absence. The
+  playground is always labelled as a browser simulation.
 
 ## Content Rules
 

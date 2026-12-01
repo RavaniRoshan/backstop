@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { TrafficChart } from "@/components/app/TrafficChart";
 import { formatNumber } from "@/lib/format";
-import { telemetry, type SeriesPoint } from "@/lib/telemetry";
+import { telemetry, workspace, type SeriesPoint } from "@/lib/telemetry";
 
 type Range = "24h" | "7d" | "30d";
 
@@ -32,9 +33,16 @@ export default function AnalyticsPage() {
         title="Analytics"
         lede="Request volume and the blocked share across the selected window. Change the range to compare steady state with a burst."
       >
-        <span className="app-chip">Fixture window</span>
+        <span className="app-chip">{workspace.simulated ? "Fixture window" : "Not connected"}</span>
       </PageHead>
 
+      {series.length === 0 ? (
+        <EmptyState title="No traffic recorded">
+          The selected window has no decisions. Connect a telemetry adapter to
+          populate this view; the range control stays here for when data arrives.
+        </EmptyState>
+      ) : (
+        <>
       <div className="app-toolbar">
         <div className="app-segment" role="group" aria-label="Select time range">
           {ranges.map((item) => (
@@ -98,6 +106,8 @@ export default function AnalyticsPage() {
           and the guardrail stops the part that no longer fits.
         </p>
       </section>
+        </>
+      )}
     </div>
   );
 }

@@ -33,8 +33,8 @@ export default function OverviewPage() {
         <EmptyState title="No telemetry connected">
           This build ships without fixtures, so there is nothing to chart yet.
           Wire a collector into the live adapter to populate this view. The
-          fixture showcase is the default build; see <code>docs/dashboard.md</code>{" "}
-          for the adapter contract.
+          fixture showcase is the default build; the adapter contract lives in
+          <code>src/data/live.ts</code>.
         </EmptyState>
       ) : null}
 

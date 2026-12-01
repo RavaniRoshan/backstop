@@ -2,10 +2,19 @@
 
 ## Data and backend
 
-- **No live telemetry API is available in this repository.** The dashboard and its
-  subpages render a deterministic simulated dataset through
-  `web/apps/console/src/lib/telemetry.ts`. Every surface carries a "Simulated data" chip.
-  No request is made to a Backstop runtime.
+- **No live telemetry API is available in this repository.** The console has two build
+  modes behind the `@workspace` alias: `demo` (`pnpm build`, local preview) resolves
+  `src/data/demo.ts` with deterministic fixtures and a "Simulated data" chip; `live`
+  (`pnpm build:live`, used by `pnpm build:production` and Vercel) resolves
+  `src/data/live.ts`, an empty adapter. In live mode the shell shows "No adapter" and
+  every data page renders an explanatory empty state. No request is made to a Backstop
+  runtime in either mode. `pnpm verify:workspace` gates the split by grepping the emitted
+  console JS for fixture identifiers.
+- **The live adapter has no transport yet.** `src/data/live.ts` implements the
+  `TelemetryAdapter` interface with empty results. Wiring a collector means replacing the
+  method bodies (or fetching from an endpoint) without touching pages; until then the
+  production console is honest but empty, and the fixture showcase is the default local
+  build.
 - **No authentication or control-plane API.** Dashboard settings are read-only; no
   mutation is sent anywhere. Do not represent them as operational.
 - **The playground is a browser simulation.** It implements the documented budget
@@ -82,6 +91,12 @@ content exists.
   search remains Blume's own index.
 - **Toasts confirm local UI actions only** (filter reset, simulation export, trace replay).
   Nothing is persisted or transmitted.
+- **The first-run panel is dismissible once per browser.** Dismissal writes
+  `localStorage["backstop-console-started"]`; clearing site data brings it back. It only
+  renders when the workspace is simulated.
+- **The request inspector is a Base UI Dialog.** Focus trap, Escape close and focus
+  return to the opening row come from the library; the drawer is a portal surface and
+  carries `.app-theme` so dark mode resolves the console palette.
 - **The console entry bundle is large.** Base UI's dialog, cmdk, sonner and Motion are
   shared by every console view, so `main-*.js` is ~548 kB (~175 kB gzip). Per-view chunks
   stay small (5–121 kB). This is acceptable for a `noindex` internal console; a public
@@ -105,9 +120,11 @@ content exists.
 ## Deployment
 
 - **Production is Vercel:** <https://backstop-site-zeta.vercel.app> (project
-  `backstop-site`, Root Directory `web`, framework Astro, build `pnpm build`, output
-  `dist`). Pushes to `main` deploy automatically; the same static tree carries marketing,
-  docs, playground and console.
+  `backstop-site`, Root Directory `web`, framework Astro, build `pnpm build:production`,
+  output `dist`). Pushes to `main` deploy automatically; the same static tree carries
+  marketing, docs, playground and console. `build:production` composes the console with
+  `--mode live`, so the deployed console contains no demo fixtures. Local preview uses
+  `pnpm build` (demo) so the fixture views are visible.
 - The build origin is an environment variable, not a constant. `SITE_URL` on the project
   is `https://backstop-site-zeta.vercel.app`; unset, the build falls back to
   `https://ravaniroshan.github.io/backstop`. It drives canonicals, OpenAPI servers,

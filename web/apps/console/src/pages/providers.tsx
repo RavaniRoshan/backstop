@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { telemetry } from "@/lib/telemetry";
@@ -16,6 +17,12 @@ export default function ProvidersPage() {
         <span className="app-chip">{providers.length} providers</span>
       </PageHead>
 
+      {providers.length === 0 ? (
+        <EmptyState title="No providers observed">
+          Health is observed on the transport of a wrapped client. With no
+          adapter connected there is nothing to report.
+        </EmptyState>
+      ) : (
       <div className="app-grid">
         {providers.map((provider) => (
           <section className="app-panel" key={provider.id} aria-labelledby={`${provider.id}-title`}>
@@ -36,12 +43,19 @@ export default function ProvidersPage() {
           </section>
         ))}
       </div>
+      )}
 
       <section className="app-panel" aria-labelledby="provider-matrix-title">
         <header className="app-panel-head">
           <h2 id="provider-matrix-title">Circuit state by provider</h2>
           <span>From the transport</span>
         </header>
+        {breakers.length === 0 ? (
+          <EmptyState title="No circuit state reported">
+            Breaker state arrives with the same transport observation as
+            provider health.
+          </EmptyState>
+        ) : (
         <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
@@ -70,6 +84,7 @@ export default function ProvidersPage() {
             </tbody>
           </table>
         </div>
+        )}
         <p className="app-panel-note">
           Backstop does not proxy provider traffic. Credentials stay with the
           client you construct.

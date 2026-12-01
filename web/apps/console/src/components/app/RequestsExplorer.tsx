@@ -157,7 +157,7 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
         <header className="app-panel-head">
           <h2 id="requests-title">Recent decisions</h2>
           <span>
-            {visible.length} of {rows.length} · simulated
+            {visible.length} of {rows.length}
           </span>
         </header>
 

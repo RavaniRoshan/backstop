@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
 import { telemetry } from "@/lib/telemetry";
@@ -12,7 +13,7 @@ export default function AlertsPage() {
         title="Alerts"
         lede="Rules over budget, circuit and rate conditions. The states shown are a fixture; the repository ships a Prometheus rule set you can adapt."
       >
-        <span className="app-chip">4 rules</span>
+        <span className="app-chip">{rules.length} rules</span>
       </PageHead>
 
       <section className="app-panel" aria-labelledby="rules-title">
@@ -20,6 +21,12 @@ export default function AlertsPage() {
           <h2 id="rules-title">Alert rules</h2>
           <span>Read-only</span>
         </header>
+        {rules.length === 0 ? (
+          <EmptyState title="No alert rules">
+            Rules are evaluated by your monitoring stack against exported
+            metrics. Nothing is configured in this build.
+          </EmptyState>
+        ) : (
         <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
@@ -46,6 +53,7 @@ export default function AlertsPage() {
             </tbody>
           </table>
         </div>
+        )}
         <p className="app-panel-note">
           Backstop ships no notification transport. Route alerts through your
           existing monitoring stack.

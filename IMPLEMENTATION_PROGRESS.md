@@ -55,6 +55,35 @@ Full output re-audited with Playwright Chromium and axe-core 4.10.2:
 - Local LCP 152–396 ms, CLS ≤ 0.0002 across sampled routes; 35 URL sitemap, 0 broken links,
   valid canonicals and JSON-LD. Details and caveats in `TEST_REPORT.md`.
 
+## Console softness, motion and telemetry split — 2026-12-01
+
+- `apps/console/src/styles/app-theme.css`: scoped radius tokens (`--app-r-xs` 4,
+  `control` 6, `panel` 8, `popover` 10, `dialog` 12) and motion tokens (`--app-t-fast`
+  100, `normal` 180, `moderate` 280; three cubic-bezier easings). Panels, KPIs, chips,
+  controls, palette, select popup, toasts, nav links and the first-run card now use the
+  inward radius rule; the marketing site keeps square geometry.
+- Motion: press `scale(0.97)` on standalone controls, an `app-rise` entrance with a
+  40/80/120 ms stagger, `scaleY` chart-bar reveal at 18 ms per column, a scaleY nav
+  marker, and a Base UI select popup that animates `translate`. Reduced motion removes
+  movement and keeps opacity.
+- `RequestsExplorer`: the inline decision panel is now a Base UI `Dialog` slide-over
+  (portal carries `.app-theme`, 280 ms drawer ease, Escape and focus return from the
+  library).
+- Telemetry split: `src/data/demo.ts` (fixtures) and `src/data/live.ts` (empty adapter),
+  resolved by the `@workspace` alias. `src/lib/telemetry.ts` holds types and the
+  re-export; 13 pages import `telemetry`. `AppShell` reads `workspace` for the badge
+  ("Simulated data" or "No adapter").
+- User flow: `FirstRun` panel on Overview (three steps into requests, policies and
+  playground; dismissal stored in localStorage), and explanatory `EmptyState` panels on
+  every data page when the live adapter has nothing to show. Skip link and mobile drawer
+  focus/scroll handling added to `AppShell`.
+- Production wiring: `pnpm build:production` composes the live console and is the Vercel
+  build command; local `pnpm build` stays on the demo fixtures.
+- Verification: `pnpm -r typecheck`, `pnpm build`, `pnpm verify`, `pnpm verify:workspace`
+  (live pass `clean: 24 bundles carry no fixture sentinels`; demo pass
+  `4 sentinel hits`), first-run dismissal persists across reload, live screenshots show
+  the connect empty states and no badge.
+
 ## History
 
 - The first iteration shipped a single Next.js static export inside `site/`. It verified
