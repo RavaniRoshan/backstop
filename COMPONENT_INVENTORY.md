@@ -75,7 +75,8 @@ Styling comes from `packages/tokens/src/marketing.css` (public scope) or
 ## Data and logic
 
 `apps/site/src/lib/`: `content.ts` (facts and copy), `ecosystem.ts` (product and
-solution content), `site.ts` (published route manifest), `theme.ts`, `format.ts`,
+solution content), `releases.ts` (the release timeline rendered at `/changelog/`,
+mirroring `CHANGELOG.md`), `site.ts` (site origin helpers), `theme.ts`, `format.ts`,
 `stack-icons.ts`.
 
 `apps/console/src/lib/`: `telemetry.ts` (fixture data and the adapter shape),

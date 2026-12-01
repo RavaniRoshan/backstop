@@ -32,6 +32,7 @@ const columns = [
       { label: "Quickstart", href: "/docs/" },
       { label: "Architecture", href: "/docs/architecture/" },
       { label: "Benchmarks", href: "/docs/benchmarks/" },
+      { label: "Changelog", href: "/changelog/" },
       { label: "Integrations", href: "/integrations/" },
       { label: "Security", href: "/security/" },
       { label: "Playground", href: "/playground/" },

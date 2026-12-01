@@ -19,6 +19,7 @@ const required = [
   "",
   "architecture/",
   "benchmarks/",
+  "changelog/",
   "get-started/",
   "guardrails/",
   "integrations/",

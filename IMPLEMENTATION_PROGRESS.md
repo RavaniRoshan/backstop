@@ -17,7 +17,7 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 | 7 | Quality: responsive, themes, reduced motion, axe/overflow/interaction audits, link/route verification | done |
 | 8 | Production readiness: compose build, preview, docs, commit | done |
 
-Routes verified in `web/dist`: 51 pages, 34 required routes, zero broken internal links.
+Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
 ## What shipped
 
@@ -39,6 +39,21 @@ Routes verified in `web/dist`: 51 pages, 34 required routes, zero broken interna
   preferences in Settings. All scoped to `apps/console`.
 - **`web/scripts`** — `prepare-content.mjs` (docs copy, GitHub link rewrite, duplicate
   title strip), `compose.mjs` (merge both dists), `verify.mjs` (route + link audit).
+
+## Release timeline and agent contract — 2026-12-01
+
+- `/changelog/` renders the release timeline from `apps/site/src/lib/releases.ts`
+  (newest first, linked to the committed `CHANGELOG.md`), with light/dark styles,
+  390px layout and jump chips. Linked from the Resources mega menu, the footer and
+  the mobile nav; `changelog/` added to the required routes in `web/scripts/verify.mjs`.
+- `AGENTS.md` added at the repository root: layout, boundaries, commands, the
+  demo/live telemetry contract, content sources (docs, changelog, `releases.ts`),
+  the documentation registry and the verification gate future sessions must run.
+- `CHANGELOG.md` gained an Unreleased "The web ecosystem" section describing the
+  composed build, the changelog page, telemetry gating and the console first-run path.
+- Verification: `pnpm -r typecheck`, `pnpm build`, `pnpm verify` (52 pages, 35
+  required routes, links resolve), `pnpm verify:workspace` (live clean, demo
+  fixtures); screenshots reviewed in light, dark and at 390px.
 
 ## Quality audit — 2026-12-01
 

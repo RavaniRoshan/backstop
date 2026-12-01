@@ -209,6 +209,11 @@ const menus: Record<MenuId, Menu> = {
             description: "Measured control-path overhead.",
             href: "/docs/benchmarks/",
           },
+          {
+            title: "Changelog",
+            description: "Every release, in order.",
+            href: "/changelog/",
+          },
         ],
       },
       {

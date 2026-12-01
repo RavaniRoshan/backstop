@@ -19,6 +19,7 @@ const mobileLinks = [
   { label: "Solutions", href: "/solutions/ai-agents/" },
   { label: "Guardrails", href: "/guardrails/" },
   { label: "Runtime", href: "/runtime/" },
+  { label: "Changelog", href: "/changelog/" },
   { label: "Docs", href: "/docs/" },
 ];
 

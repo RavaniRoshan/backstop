@@ -92,10 +92,10 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
 
 - `pnpm build` runs `prepare-content`, Astro build, Vite build and `compose.mjs`.
   `compose.mjs` also writes `dist/sitemap.xml` after the merge, from the indexable pages
-  in the output (currently 35 URLs); console routes are `noindex` and excluded.
-- `pnpm verify` walks `web/dist`: asserts all 34 required routes exist, that every static
+  in the output (currently 36 URLs); console routes are `noindex` and excluded.
+- `pnpm verify` walks `web/dist`: asserts all 35 required routes exist, that every static
   page contains `<main id="content">` (or the console root), and that every internal
-  `href` resolves to a file in the output. Current result: 51 pages, no broken links.
+  `href` resolves to a file in the output. Current result: 52 pages, no broken links.
 - Screenshots are captured with the system Playwright Chromium against
   `http://localhost:3002` and reviewed in both themes and at 390px. Browser smoke scripts
   also drive the palette, provider select, settings switches, uPlot canvas and toasts.

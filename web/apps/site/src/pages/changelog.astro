@@ -1,0 +1,143 @@
+---
+import Base from "../layouts/Base.astro";
+import { ButtonLink } from "../components/site/ButtonLink";
+import { PageHero } from "../components/site/PageHero";
+import { REPO } from "../lib/content";
+import { latestRelease, releases } from "../lib/releases";
+
+const notes = `${REPO}/blob/main/CHANGELOG.md`;
+const released = releases.filter((release) => release.status === "released");
+---
+
+<Base
+  title="Changelog — Backstop"
+  description={`The Backstop release timeline: what shipped, when it shipped and why it mattered. Latest release ${latestRelease.version}.`}
+>
+  <PageHero
+    eyebrow="Changelog"
+    title="Every release, in order."
+    lede="What shipped, when it shipped, and why it mattered. The timeline is kept with the code, and every entry links to the notes committed in the repository."
+  >
+    <ButtonLink href={`${REPO}/releases`} external>Releases on GitHub</ButtonLink>
+    <ButtonLink variant="ghost" href={notes} external>Read the full notes</ButtonLink>
+  </PageHero>
+
+  <section class="page-section page-section--flush">
+    <div class="shell">
+      <dl class="product-metrics" data-reveal>
+        <div>
+          <dt>Latest release</dt>
+          <dd>{latestRelease.version}</dd>
+        </div>
+        <div>
+          <dt>Released</dt>
+          <dd>{latestRelease.dateLabel}</dd>
+        </div>
+        <div>
+          <dt>Versions shipped</dt>
+          <dd>{released.length}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="page-section" aria-labelledby="timeline-title">
+    <div class="shell">
+      <div class="section-head" data-reveal>
+        <h2 id="timeline-title">The timeline.</h2>
+        <p>
+          Newest first. The entry at the top is work in progress; everything
+          below it has a tag, a package and notes.
+        </p>
+      </div>
+
+      <nav class="release-jump" aria-label="Jump to a release" data-reveal>
+        {
+          releases.map((release) => (
+            <a
+              href={`#release-${release.slug}`}
+              data-status={release.status}
+            >
+              {release.version}
+            </a>
+          ))
+        }
+      </nav>
+
+      <ol class="release-list">
+        {
+          releases.map((release) => (
+            <li
+              class:list={[
+                "release",
+                release.status === "unreleased" && "release--unreleased",
+              ]}
+              id={`release-${release.slug}`}
+              data-reveal
+            >
+              <div class="release-meta">
+                <span class="release-version">{release.version}</span>
+                <time class="release-date" datetime={release.date}>
+                  {release.dateLabel}
+                </time>
+                {release.status === "unreleased" ? (
+                  <span class="release-badge">In progress</span>
+                ) : null}
+              </div>
+              <div class="release-body">
+                <h3>
+                  {release.name ? `“${release.name}”` : release.version}
+                </h3>
+                <p>{release.summary}</p>
+                <ul class="release-highlights">
+                  {release.highlights.map((highlight) => (
+                    <li>{highlight}</li>
+                  ))}
+                </ul>
+                <a class="release-link" href={release.href} rel="noreferrer">
+                  Full release notes
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </a>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="page-section page-section--last">
+    <div class="shell">
+      <div class="changelog-follow" data-reveal>
+        <div>
+          <p class="page-eyebrow">Stay current</p>
+          <h2>Watch the repository, not this page.</h2>
+          <p>
+            Every release is tagged and published from the repository. This
+            timeline mirrors it; the changelog is the record. If the two ever
+            disagree, the changelog wins.
+          </p>
+        </div>
+        <div class="changelog-follow-actions">
+          <ButtonLink href={`${REPO}/releases`} external>
+            Watch releases
+          </ButtonLink>
+          <ButtonLink variant="ghost" href="/docs/">Read the docs</ButtonLink>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

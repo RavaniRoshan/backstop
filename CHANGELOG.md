@@ -11,6 +11,24 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### The web ecosystem
+
+- **One build for every surface.** The marketing site, the documentation, the
+  playground and the runtime console compose into a single static artifact
+  from `web/`. `pnpm build` produces the local demo build; `pnpm build:production`
+  produces the deployable one.
+- **A changelog page** at `/changelog/` mirrors this file's release timeline,
+  newest first, with every entry linking back to the committed notes. The
+  timeline lives in `web/apps/site/src/lib/releases.ts` and is updated in the
+  same change as this file.
+- **Demo and live telemetry are separate builds.** The console swaps its
+  telemetry module through a build alias: the demo build carries fixtures, the
+  live build ships none and renders explicit empty states instead. A fixture
+  gate in `pnpm verify:workspace` fails the build if either mode is wrong.
+- **A first-run path and an inspector.** The console explains its own data
+  provenance on first load and opens any request decision in a drawer with
+  focus management and Escape-to-close.
+
 ### Added
 
 - **A real-world demo** (`demos/real_world/`) that reproduces five documented
