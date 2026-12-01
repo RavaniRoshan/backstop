@@ -18,7 +18,7 @@ export function Hero() {
             </div>
 
             <h1>
-              <span className="hero-line hero-line--muted">Introducing</span>
+              <span className="hero-line hero-line--muted">Introducing{" "}</span>
               <span className="hero-line">
                 Backstop<span className="period">.</span>
               </span>

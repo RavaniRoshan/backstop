@@ -48,7 +48,7 @@ export default function ObservabilityPage() {
           <h2 id="event-tail-title">Local event tail</h2>
           <span>Bounded in memory</span>
         </header>
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
               <tr>

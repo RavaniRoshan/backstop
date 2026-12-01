@@ -89,7 +89,7 @@ export function LiveTrace({ rows }: { rows: RequestRow[] }) {
         </span>
       </div>
 
-      <div className="app-table-wrap">
+      <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
         <table className="app-table">
           <thead>
             <tr>

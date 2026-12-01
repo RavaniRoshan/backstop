@@ -676,19 +676,20 @@
 .app-pill--ok {
   border-color: color-mix(in srgb, var(--success) 42%, var(--line));
   background: color-mix(in srgb, var(--success) 9%, transparent);
-  color: var(--success);
+  /* Blend toward the foreground so the 9px label clears 4.5:1 in both themes. */
+  color: color-mix(in srgb, var(--success) 78%, var(--ink));
 }
 
 .app-pill--warn {
   border-color: color-mix(in srgb, var(--warning) 45%, var(--line));
   background: color-mix(in srgb, var(--warning) 11%, transparent);
-  color: var(--warning);
+  color: color-mix(in srgb, var(--warning) 78%, var(--ink));
 }
 
 .app-pill--danger {
   border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
   background: color-mix(in srgb, var(--danger) 9%, transparent);
-  color: var(--danger);
+  color: color-mix(in srgb, var(--danger) 78%, var(--ink));
 }
 
 .app-pill--accent {
@@ -1023,6 +1024,47 @@
   }
 }
 
+@media (max-width: 520px) {
+  .app-top {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .app-crumb {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .app-crumb span,
+  .app-crumb i,
+  .app-crumb b,
+  .app-crumb strong {
+    flex: 0 0 auto;
+  }
+
+  .app-crumb > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-top-meta {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .app-top-meta .app-sim,
+  .app-top-meta .app-github,
+  .app-command-trigger kbd {
+    display: none;
+  }
+
+  .app-command-trigger {
+    padding-inline: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-side {
     transition: none;
@@ -1157,7 +1199,7 @@
 }
 
 .play-kpis dd.is-danger {
-  color: var(--danger);
+  color: color-mix(in srgb, var(--danger) 82%, var(--ink));
 }
 
 .play-kpis dd.is-warning {
@@ -1415,6 +1457,7 @@
 }
 
 .app-sort {
+  position: relative;
   border: 0;
   background: none;
   color: inherit;
@@ -1422,6 +1465,13 @@
   letter-spacing: inherit;
   text-transform: inherit;
   cursor: pointer;
+}
+
+/* 24px pointer target for the sort affordance without growing the header row. */
+.app-sort::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
 .app-sort:hover {

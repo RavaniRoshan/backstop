@@ -76,7 +76,7 @@ export default function CircuitBreakersPage() {
           <h2 id="states-title">State machine</h2>
           <span>Three states</span>
         </header>
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
               <tr>

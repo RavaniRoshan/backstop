@@ -1398,7 +1398,14 @@ pre {
   color: #3f3f46;
 }
 
+/* The isolation tile keeps the light palette in both themes, so its
+   secondary link needs a darker neutral than --muted to reach 4.5:1. */
+.feature--isolation .feature-more {
+  color: #4e4e54;
+}
+
 .feature-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1410,6 +1417,13 @@ pre {
   font: 500 13px/1.2 var(--font-sans);
   letter-spacing: -0.005em;
   text-align: left;
+}
+
+/* Enlarge the pointer target to 24px without shifting the card layout. */
+.feature-link::before {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
 }
 
 .feature-link svg {
@@ -3279,6 +3293,33 @@ pre {
 }
 
 @media (max-width: 420px) {
+  .nav {
+    gap: 10px;
+  }
+
+  .nav-github {
+    display: none;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-actions .btn {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+
+  .nav-theme {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nav-toggle {
+    width: 32px;
+    height: 32px;
+  }
+
   .hero h1 {
     font-size: clamp(2.5rem, 12.8vw, 3.3rem);
   }

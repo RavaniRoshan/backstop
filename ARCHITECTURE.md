@@ -91,12 +91,16 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
 ## Verification
 
 - `pnpm build` runs `prepare-content`, Astro build, Vite build and `compose.mjs`.
+  `compose.mjs` also writes `dist/sitemap.xml` after the merge, from the indexable pages
+  in the output (currently 35 URLs); console routes are `noindex` and excluded.
 - `pnpm verify` walks `web/dist`: asserts all 34 required routes exist, that every static
   page contains `<main id="content">` (or the console root), and that every internal
   `href` resolves to a file in the output. Current result: 51 pages, no broken links.
 - Screenshots are captured with the system Playwright Chromium against
   `http://localhost:3002` and reviewed in both themes and at 390px. Browser smoke scripts
   also drive the palette, provider select, settings switches, uPlot canvas and toasts.
+- axe-core 4.10.2 sweeps (all routes, both themes, 390px) are part of the audit; the one
+  documented finding is the decorative footer wordmark. See `TEST_REPORT.md`.
 
 ## Explicit non-goals
 

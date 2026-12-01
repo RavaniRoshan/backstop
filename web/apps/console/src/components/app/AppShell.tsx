@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <FlaskConical size={13} aria-hidden="true" />
               Simulated data
             </span>
-            <a className="app-github" href={REPO} rel="noreferrer">
+            <a className="app-github" href={REPO} rel="noreferrer" aria-label="Backstop on GitHub">
               <Github size={15} aria-hidden="true" />
               <span>GitHub</span>
             </a>

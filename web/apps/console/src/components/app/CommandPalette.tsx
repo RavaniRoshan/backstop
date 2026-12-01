@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@base-ui-components/react/dialog";
 import { Command } from "cmdk";
 import { ArrowRight, Search } from "@backstop/icons";
@@ -11,12 +11,24 @@ import { CONSOLE_SECTIONS, GUIDE_LINKS } from "@/lib/nav";
  */
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
+  const returnFocus = useRef<HTMLElement | null>(null);
+
+  function setOpenWithFocus(next: boolean) {
+    if (next) {
+      returnFocus.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    } else {
+      const node = returnFocus.current;
+      requestAnimationFrame(() => node?.focus());
+    }
+    setOpen(next);
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((value) => !value);
+        setOpenWithFocus(!open);
         return;
       }
       if (event.key !== "/" || event.metaKey || event.ctrlKey) return;
@@ -24,10 +36,10 @@ export function CommandPalette() {
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
       event.preventDefault();
-      setOpen(true);
+      setOpenWithFocus(true);
     }
     function onOpenEvent() {
-      setOpen(true);
+      setOpenWithFocus(true);
     }
     document.addEventListener("keydown", onKey);
     window.addEventListener("app:command-open", onOpenEvent);
@@ -35,15 +47,15 @@ export function CommandPalette() {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("app:command-open", onOpenEvent);
     };
-  }, []);
+  }, [open]);
 
   function go(href: string) {
-    setOpen(false);
+    setOpenWithFocus(false);
     window.location.assign(href);
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={setOpenWithFocus}>
       <Dialog.Portal>
         <Dialog.Backdrop className="app-theme app-palette-backdrop" />
         <Dialog.Popup className="app-theme app-palette" aria-label="Console command menu">

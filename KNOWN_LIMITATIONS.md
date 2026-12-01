@@ -55,6 +55,9 @@ content exists.
 - Documentation chrome is Blume's own shell, so docs pages use Blume's Inter / IBM Plex
   Mono and its violet accent rather than `packages/typography`. Content, routes, theme
   attribute and search are shared; the docs header is not the marketing nav.
+- **Docs pages carry no breadcrumb trail.** The Blume vendor layout provides the sidebar,
+  TOC, pager and copy-page control but no breadcrumb component; adding one means patching
+  the vendored shell, which is tracked as upstream work rather than forked locally.
 - Docs are rendered from the repository's own `docs/*.md` through Blume, copied into
   `apps/site/.content` by `apps/site/scripts/prepare-content.mjs`, not restated in
   hand-written pages. Editing `docs/` changes the site on the next build. `llms.txt` and
@@ -65,6 +68,9 @@ content exists.
   dollar budgets. Pages say so explicitly rather than implying parity.
 - Version-scoped pages (`/docs/installation`, provider ranges) must be re-read whenever
   the runtime releases change.
+- **Docs search dismissal is two-stage.** In the Blume search dialog the first Escape
+  clears the open results listbox and the second closes the dialog. That is standard
+  combobox behavior, not a stuck overlay.
 
 ## Console interaction layer
 
@@ -84,14 +90,30 @@ content exists.
   and blocked buckets; there is no live metrics endpoint, no downsampling and no
   streaming.
 
+## Accessibility and browser coverage
+
+- Automated checks are axe-core 4.10.2 sweeps over all 51 routes in both themes plus
+  390 px mobile, combined with manual keyboard and screenshot review. Screen-reader
+  session testing (VoiceOver/NVDA) has not been performed.
+- The single accepted axe finding is `.footer-signature` — the outsize decorative
+  wordmark in the marketing footer. It is `aria-hidden` artwork and WCAG 1.4.3 exempts
+  logotypes from contrast; it is intentionally the faintest element on the page. Changing
+  its brightness would alter the footer design, so the exemption is documented instead.
+- All browser testing used the Chromium in the local Playwright cache. Firefox and WebKit
+  are not installed; cross-engine differences are covered by standards-based CSS/JS only.
+- **The custom 404 page is honored by GitHub Pages.** A plain local static server returns
+  its own 404 body; the built `dist/404.html` is the artifact GitHub Pages serves.
+
 ## Verification
 
 - `scripts/verify.mjs` runs with Node and no extra dependency after `pnpm build`. It
   checks routes, static `<main>` landmarks and internal links, not behavior. Screenshot
   and interaction QA uses the Chromium already in the local Playwright cache against
-  `web/dist` on port 3002; no Playwright package ships in the workspace.
+  `web/dist` on port 3002; no Playwright package ships in the workspace. Audit scripts
+  live in `/tmp/pw` and are intentionally not committed.
 - Performance budgets are measured locally only. Field Core Web Vitals cannot be reported
   without real traffic.
 - Visual regression is screenshot review, not pixel-diff automation.
-- There is no automated contrast check and no axe-core pass. Contrast, keyboard behavior
-  and reduced-motion states are manual/screenshot review items.
+- GitHub Pages deployment itself (subpath hosting, HTTPS, CDN compression, the served
+  404) is not exercised locally; only the static output served from the domain root is
+  audited. The measured transfer sizes are uncompressed upper bounds.

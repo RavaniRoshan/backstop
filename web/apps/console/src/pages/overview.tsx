@@ -63,7 +63,7 @@ export default function OverviewPage() {
             <h2 id="events-title">Enforcement events</h2>
             <span>Last 5</span>
           </header>
-          <div className="app-table-wrap">
+          <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
             <table className="app-table">
               <thead>
                 <tr>

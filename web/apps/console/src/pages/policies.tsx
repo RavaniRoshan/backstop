@@ -22,7 +22,7 @@ export default function PoliciesPage() {
           <h2 id="policies-title">Attached policies</h2>
           <span>Enforce or shadow</span>
         </header>
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
               <tr>

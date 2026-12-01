@@ -43,7 +43,7 @@ export default function ProvidersPage() {
           <h2 id="provider-matrix-title">Circuit state by provider</h2>
           <span>From the transport</span>
         </header>
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
               <tr>

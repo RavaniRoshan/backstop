@@ -21,6 +21,15 @@ pnpm build
 - `compose.mjs`: merged both dists into `web/dist`.
 - Exit code 0.
 
+```
+cd web
+pnpm typecheck
+```
+
+`tsc --noEmit` now runs for both the site and the console (previously the root script
+matched no package). Both exit 0; the shared `@backstop/icons` package resolves React
+types from its own `devDependencies`.
+
 Known warning: `@vitejs/plugin-react@6.3.0` peer range for `oxc-transform-react`
 (`>=0.152 <0.157`) against resolved `0.145.0`. Build and hydration unaffected. Vite also
 warns that the shared console entry exceeds its 500 kB notice threshold; that entry now
@@ -51,7 +60,7 @@ Scripted browser pass against the built output, then screenshot review. Assertio
 | Check | Result |
 |---|---|
 | Settings switches | 2 Base UI switches render; toggling sets `data-density="compact"` and `data-motion="reduced"` on `<html>`. |
-| Requests explorer | 12 fixture rows; provider filter narrows to 3 (Anthropic); column sort and URL sync retained. |
+| Requests explorer | 12 fixture rows; provider filter narrows to 3 (Anthropic); column sort indicator toggles. Filter and sort state is local to the view — only the playground mirrors its configuration to the URL. |
 | Analytics chart | 1 uPlot canvas; series redraws on theme change; right edge label (`22:00`) no longer clipped. |
 | Command palette | Cmd/Ctrl+K opens; topbar trigger opens; filtering `budget` reduces to Budgets; Enter navigates; Escape closes. |
 | Toast | Clearing filters raises “Filters cleared / Showing the full fixture window.”; no stray close control. |
@@ -86,14 +95,102 @@ Screenshots captured with Playwright Chromium (`chromium-1234`) at 1440×1000 an
 
 Served from a local static server with no network latency; treat as a lower bound.
 
+## Full web audit — 2026-12-01
+
+Second pass over the complete built output (`web/dist`, 52 HTML documents; 51 reachable
+routes crawled), run with Playwright Chromium (`chromium-1234`). Scripts live in `/tmp/pw`
+and are not part of the repository.
+
+### Route crawl — 51 routes
+
+| Check | Result |
+|---|---|
+| Pages reached | 51/51 from the marketing index and console entry |
+| Console errors | 0 |
+| Horizontal overflow at 320/390/768/1024/1440/1920 | 0 on every route and width |
+| Landmarks | exactly 1 `<h1>` and 1 `<main>` per page |
+| Images | all have non-empty `alt` (decorative assets are `aria-hidden`) |
+| Language | `lang="en"` on every document |
+| `robots` meta | 16 `noindex` (console + machine endpoints), rest indexable |
+
+### Accessibility (axe-core 4.10.2)
+
+| Sweep | Scope | Violations |
+|---|---|---|
+| Light theme | 51 routes × 1440 |
+| Dark theme | 51 console + marketing routes × 1440 |
+| Mobile | 51 routes × 390 |
+
+Only remaining finding: `.footer-signature`, the outsize decorative wordmark in the
+marketing footer (17 routes, both themes). It is `aria-hidden` background artwork already
+exempted by WCAG 1.4.3 for logotypes; it is intentionally the faintest element on the page.
+Everything adversarial — contrast, ARIA names, scrollable regions, heading order, form
+labels, duplicate IDs, focus order — is otherwise clean, with zero axe errors.
+
+### Interaction suite (33 assertions, all passing)
+
+Theme: three-state cycle (system → light → dark), persistence across reload, live response
+to OS scheme change, no flash on load. Navigation: hides on scroll-down, reveals on
+scroll-up, no progress element in the DOM. Mega menu: opens on hover, closes on Escape with
+focus returned, closes on mouse-leave. Mobile drawer: opens, Escape closes. Command
+palette: Ctrl/Cmd+K, filtering, Enter navigation, Escape restores focus. Requests table:
+sort indicator toggles. Base UI select: arrow-key navigation. Toast on filter clear. Density
+and reduced-motion switches write `data-density` / `data-motion`. Playground: preset load,
+URL synchronization, JSON export downloads `backstop-simulation.json`, clear-URL action and
+confirmation toast. Docs: search opens, filters, lists results, Escape dismisses (two
+presses: first clears the listbox, second closes the dialog — expected combo-box behavior),
+code copy writes to clipboard.
+
+### Performance (local static server, uncompressed)
+
+| Route | TTFB | FCP | LCP | CLS | Requests | Transfer |
+|---|---|---|---|---|---|---|
+| `/` | 3 ms | 380 ms | 380 ms | 0.0001 | 29 | 1503 KB |
+| `/product/budget-enforcement` | 3 ms | 152 ms | 152 ms | 0.0002 | — | 675 KB |
+| `/docs/quickstart` | 3 ms | 160 ms | 160 ms | — | — | 318 KB |
+| `/playground` | 3 ms | 396 ms | 396 ms | — | 1 long task | 697 KB |
+| `/dashboard` | 3 ms | 248 ms | 248 ms | — | 1 long task | 698 KB |
+
+No network latency is simulated, so treat these as lower bounds. All are far inside the
+LCP < 2.5 s and CLS < 0.1 targets. The two long tasks are the console entry bundle parsing
+(see `KNOWN_LIMITATIONS.md`).
+
+### SEO / discoverability
+
+| Check | Result |
+|---|---|
+| Sitemap | 35 URLs, every one resolves to built output |
+| Canonicals | 35/35 begin `https://ravaniroshan.github.io/backstop` |
+| Internal links | 17 unique references, 0 broken |
+| Structured data | 19 JSON-LD blocks, all parse |
+| Open Graph | 35 `og:image` tags; `og.jpg` returns 200 (263,565 B) |
+| Robots | `robots.txt` 200, allows all, declares sitemap |
+| Unknown route | returns 404 |
+| External scripts | 0 |
+
+### License and dependency scan
+
+`pnpm licenses list --json`: 802 package instances — MIT 627, ISC 64, Apache-2.0 32, rest
+BSD/CC/OFL. No GPL/AGPL in the runtime graph; the only copyleft-adjacent entries are
+dual-licensed (`jszip` MIT OR GPL-3.0, `elkjs` EPL-2.0 OR GPL-3.0) and sharp's LGPL-3.0
+prebuilt libvips binaries, build-time only. GSAP 3.15.1 remains "Standard no-charge"
+(see `LICENSE_AUDIT.md`). `khroma@2.1.0` reports license `Unknown` in metadata but ships
+an MIT license file. One React version (19.3.1) in the tree; no duplicated `react`,
+`motion` or `tslib`.
+
+Secret scan: 0 matches for API-key, AWS-key and private-key patterns in the built output.
+The `apiKey` hits are Blume i18n strings; the `api_key` hits are documentation samples.
+
 ## What is not tested
 
 - No unit-test runner exists in the repository; simulation helpers are exercised through
   the rendered playground only.
-- No automated accessibility or contrast audit (axe/Pa11y). Keyboard menu and palette
-  behavior, reduced-motion fallbacks and heading structure were reviewed manually.
+- Accessibility is covered by axe-core sweeps plus manual keyboard/screenshot review, not
+  by screen-reader session testing. The single documented exemption is the footer wordmark.
 - No visual-regression pixel diff; screenshots are reviewed by eye.
-- No cross-browser matrix beyond Chromium.
+- No cross-browser matrix beyond Chromium (the only browser in the local Playwright cache).
 - No field Core Web Vitals.
+- GitHub Pages deployment itself (subpath, custom 404) is not exercised locally; the static
+  output was audited as served from the domain root.
 - Console settings preferences and toasts are session-only; persistence is out of scope
   and labeled as such in the UI.

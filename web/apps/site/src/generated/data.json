@@ -13,7 +13,7 @@
     "basePath": "/docs",
     "codeThemes": {
       "dark": "github-dark",
-      "light": "github-light"
+      "light": "github-light-high-contrast"
     },
     "codeWrap": false,
     "consent": null,

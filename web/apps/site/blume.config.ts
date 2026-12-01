@@ -28,6 +28,12 @@ export default defineConfig({
     mode: "system",
   },
 
+  markdown: {
+    code: {
+      theme: { light: "github-light-high-contrast", dark: "github-dark" },
+    },
+  },
+
   github: {
     owner: "RavaniRoshan",
     repo: "backstop",

@@ -14,7 +14,7 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 | 4 | Documentation: Blume at `/docs/**`, repo-sourced content, search, TOC | done |
 | 5 | Onboarding + playground: `/get-started/`, deterministic simulator | done |
 | 6 | Console: shell, 15 views, request explorer, charts, meters | done |
-| 7 | Quality: responsive, themes, reduced motion, link/route verification | done |
+| 7 | Quality: responsive, themes, reduced motion, axe/overflow/interaction audits, link/route verification | done |
 | 8 | Production readiness: compose build, preview, docs, commit | done |
 
 Routes verified in `web/dist`: 51 pages, 34 required routes, zero broken internal links.
@@ -39,6 +39,21 @@ Routes verified in `web/dist`: 51 pages, 34 required routes, zero broken interna
   preferences in Settings. All scoped to `apps/console`.
 - **`web/scripts`** — `prepare-content.mjs` (docs copy, GitHub link rewrite, duplicate
   title strip), `compose.mjs` (merge both dists), `verify.mjs` (route + link audit).
+
+## Quality audit — 2026-12-01
+
+Full output re-audited with Playwright Chromium and axe-core 4.10.2:
+
+- 51 routes crawled: 0 console errors, 0 horizontal overflow at 320/390/768/1024/1440/1920,
+  one `<h1>` and one `<main>` per page, all images labeled, `lang` and `robots` correct.
+- axe: only `.footer-signature` (decorative wordmark, WCAG 1.4.3 logo exemption) remains;
+  every other rule is clean in light, dark and mobile sweeps.
+- 33/33 interaction assertions pass (theme cycle and persistence, nav hide/reveal without
+  a progress bar, hover mega menu, drawer, palette focus restoration, table sort, Base UI
+  select keyboard, toasts, density/reduced-motion, playground URL/export, docs search and
+  code copy).
+- Local LCP 152–396 ms, CLS ≤ 0.0002 across sampled routes; 35 URL sitemap, 0 broken links,
+  valid canonicals and JSON-LD. Details and caveats in `TEST_REPORT.md`.
 
 ## History
 

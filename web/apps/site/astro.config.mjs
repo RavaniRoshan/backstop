@@ -16,12 +16,12 @@ export default defineConfig({
   output: "static",
   site: "https://ravaniroshan.github.io/backstop",
   fonts: [{ provider: fontProviders.google(), name: "Inter", cssVariable: "--blume-ff-inter", weights: ["400 700"], subsets: ["latin"], fallbacks: ["ui-sans-serif","system-ui","sans-serif"] }, { provider: fontProviders.google(), name: "IBM Plex Mono", cssVariable: "--blume-ff-ibm-plex-mono", weights: [400,500,600], subsets: ["latin"], fallbacks: ["ui-monospace","SF Mono","Menlo","monospace"] }],
-  integrations: [react(), mdx({ processor: blumeMdxProcessor({ ...{"basePath":"/docs","codeThemes":{"dark":"github-dark","light":"github-light"},"contentRoot":".content","deployBase":"","externalLinks":false,"headingAnchors":true,"variables":{}}, dataFile: fileURLToPath(new URL("./src/generated/data.json", import.meta.url)) }) }), blumeIntegration({"pages":[],"poweredBy":true,"buildArtifactsRoot":".","contentRoutes":["/docs","/docs/alerts","/docs/architecture","/docs/benchmark-results-2026-07-20","/docs/benchmark-results-2026-10-20","/docs/benchmarks","/docs/compatibility","/docs/concurrency","/docs/dashboard","/docs/detection","/docs/frameworks","/docs/install","/docs/integrations","/docs/ledger","/docs/quickstart","/docs/sdk-matrix","/docs/threat-model","/docs/usd-budgets"],"homeLinkHeader":"</openapi.json>; rel=\"service-desc\"; type=\"application/json\""})],
+  integrations: [react(), mdx({ processor: blumeMdxProcessor({ ...{"basePath":"/docs","codeThemes":{"dark":"github-dark","light":"github-light-high-contrast"},"contentRoot":".content","deployBase":"","externalLinks":false,"headingAnchors":true,"variables":{}}, dataFile: fileURLToPath(new URL("./src/generated/data.json", import.meta.url)) }) }), blumeIntegration({"pages":[],"poweredBy":true,"buildArtifactsRoot":".","contentRoutes":["/docs","/docs/alerts","/docs/architecture","/docs/benchmark-results-2026-07-20","/docs/benchmark-results-2026-10-20","/docs/benchmarks","/docs/compatibility","/docs/concurrency","/docs/dashboard","/docs/detection","/docs/frameworks","/docs/install","/docs/integrations","/docs/ledger","/docs/quickstart","/docs/sdk-matrix","/docs/threat-model","/docs/usd-budgets"],"homeLinkHeader":"</openapi.json>; rel=\"service-desc\"; type=\"application/json\""})],
   markdown: {
-    processor: blumeMarkdownProcessor({ ...{"basePath":"/docs","codeThemes":{"dark":"github-dark","light":"github-light"},"contentRoot":".content","deployBase":"","externalLinks":false,"headingAnchors":true,"variables":{}}, dataFile: fileURLToPath(new URL("./src/generated/data.json", import.meta.url)) }),
+    processor: blumeMarkdownProcessor({ ...{"basePath":"/docs","codeThemes":{"dark":"github-dark","light":"github-light-high-contrast"},"contentRoot":".content","deployBase":"","externalLinks":false,"headingAnchors":true,"variables":{}}, dataFile: fileURLToPath(new URL("./src/generated/data.json", import.meta.url)) }),
     shikiConfig: {
       themes: {
-        light: "github-light",
+        light: "github-light-high-contrast",
         dark: "github-dark",
       },
       defaultColor: false,

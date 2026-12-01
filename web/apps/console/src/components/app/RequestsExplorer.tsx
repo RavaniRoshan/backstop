@@ -225,7 +225,12 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
           )}
         </div>
 
-        <div className="app-table-wrap">
+        <div
+          className="app-table-wrap"
+          role="region"
+          aria-label="Recent decisions table"
+          tabIndex={0}
+        >
           <table className="app-table">
             <thead>
               {table.getHeaderGroups().map((group) => (

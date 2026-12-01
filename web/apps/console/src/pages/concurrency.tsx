@@ -53,7 +53,7 @@ export default function ConcurrencyPage() {
           <h2 id="queue-title">Admission order</h2>
           <span>Priority classes</span>
         </header>
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
               <tr>

@@ -43,7 +43,7 @@ export default function AgentsPage() {
           <h2 id="agents-title">Agent budgets</h2>
           <span>Isolated by client</span>
         </header>
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
           <table className="app-table">
             <thead>
               <tr>

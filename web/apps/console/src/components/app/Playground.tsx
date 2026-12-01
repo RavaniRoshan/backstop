@@ -112,6 +112,7 @@ export function Playground() {
   const [visible, setVisible] = useState(Number.POSITIVE_INFINITY);
   const [playing, setPlaying] = useState(false);
   const timer = useRef<number | null>(null);
+  const interacted = useRef(false);
 
   const full = useMemo(() => runSimulation(config), [config]);
   const total = full.events.length;
@@ -128,6 +129,7 @@ export function Playground() {
   }, []);
 
   useEffect(() => {
+    if (!interacted.current) return;
     const params = new URLSearchParams();
     for (const field of fields) {
       params.set(queryKeys[field.key], String(config[field.key]));
@@ -172,6 +174,7 @@ client = Backstop.wrap(
 )`;
 
   function update(key: keyof SimConfig, value: number) {
+    interacted.current = true;
     setActivePreset("");
     setPlaying(false);
     setVisible(Number.POSITIVE_INFINITY);
@@ -181,6 +184,7 @@ client = Backstop.wrap(
   function applyPreset(id: string) {
     const preset = presets.find((entry) => entry.id === id);
     if (!preset) return;
+    interacted.current = true;
     setConfig(preset.config);
     setActivePreset(id);
     setPlaying(false);
@@ -188,6 +192,7 @@ client = Backstop.wrap(
   }
 
   function reset() {
+    interacted.current = true;
     setConfig(defaultConfig);
     setActivePreset("runaway");
     setPlaying(false);
@@ -386,7 +391,7 @@ client = Backstop.wrap(
             </span>
           </div>
 
-          <ol className="play-log" aria-label="Simulated decision log">
+          <ol className="play-log" aria-label="Simulated decision log" tabIndex={0}>
             {shown.events.map((event) => (
               <li key={event.index}>
                 <span className="play-log-index">

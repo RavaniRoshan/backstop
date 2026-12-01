@@ -14,7 +14,7 @@ export function CodeBlock({
         <span>{label}</span>
         <CopyButton text={code} />
       </div>
-      <pre>
+      <pre tabIndex={0}>
         <code>{code}</code>
       </pre>
     </div>
