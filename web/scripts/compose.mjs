@@ -27,7 +27,35 @@ writeFileSync(join(out, ".nojekyll"), "");
  * in the composed output (console entries carry `noindex`), so the marketing
  * routes are discoverable too.
  */
-const siteBase = "https://ravaniroshan.github.io/backstop";
+const siteBase = (
+  process.env.SITE_URL ?? "https://ravaniroshan.github.io/backstop"
+).replace(/\/+$/, "");
+
+/**
+ * Blume bakes the configured deployment origin into the artifacts it emits at
+ * generation time (`openapi.json`, the `.well-known` catalogs, the readability
+ * manifest). Astro already writes the build-time origin into HTML, robots and
+ * the sitemap; rewrite the remaining text artifacts so a deployment never
+ * advertises another host.
+ */
+const generatedBase = "https://ravaniroshan.github.io/backstop";
+if (siteBase !== generatedBase) {
+  const rewriteArtifact = (dir) => {
+    for (const entry of readdirSync(dir)) {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) {
+        rewriteArtifact(path);
+        continue;
+      }
+      if (!/\.(json|txt|xml|md|mdx)$/.test(entry)) continue;
+      const body = readFileSync(path, "utf8");
+      if (!body.includes(generatedBase)) continue;
+      writeFileSync(path, body.split(generatedBase).join(siteBase));
+    }
+  };
+  rewriteArtifact(out);
+}
+
 const pages = [];
 const walk = (dir) => {
   for (const entry of readdirSync(dir)) {

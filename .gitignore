@@ -70,3 +70,9 @@ fix_wrapper.py
 
 # The real-world demo's output — a ledger and an audit log per run.
 demos/real_world/out/
+
+# Vercel CLI project link
+.vercel/
+.vercel
+.env*
+!.env.example

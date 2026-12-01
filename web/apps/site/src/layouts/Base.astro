@@ -22,7 +22,10 @@ const {
   canonical,
 } = Astro.props;
 
-const siteUrl = "https://ravaniroshan.github.io/backstop";
+const siteUrl = (
+  (import.meta as ImportMeta & { env?: Record<string, string> }).env?.SITE_URL ??
+  "https://ravaniroshan.github.io/backstop"
+).replace(/\/+$/, "");
 // Join against the deployment base, not the origin: `new URL("/product", siteUrl)`
 // would resolve to the host root and drop `/backstop`.
 const canonicalPath = Astro.url.pathname.replace(/\/+$/, "");

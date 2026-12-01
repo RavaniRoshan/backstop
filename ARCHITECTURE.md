@@ -102,6 +102,21 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
 - axe-core 4.10.2 sweeps (all routes, both themes, 390px) are part of the audit; the one
   documented finding is the decorative footer wordmark. See `TEST_REPORT.md`.
 
+## Deployment
+
+- One static tree (`web/dist`) is deployed to Vercel as project `backstop-site`:
+  <https://backstop-site-zeta.vercel.app>. Root Directory `web`, framework Astro,
+  install `pnpm install`, build `pnpm build`, output `dist`. Pushes to `main` deploy.
+- The build origin comes from the `SITE_URL` environment variable (the Vercel alias when
+  set, `https://ravaniroshan.github.io/backstop` otherwise). `Base.astro`,
+  `astro.config.mjs` and `compose.mjs` read it, and `compose.mjs` rewrites the Blume text
+  artifacts (`openapi.json`, `.well-known/*`, readability manifest) that bake in an
+  origin at generation time.
+- `web/vercel.json` holds the build settings plus Blume's response headers; `cleanUrls`
+  and slashless trailing behavior match the canonicals. The old
+  `.github/workflows/pages.yml` still points at the retired `site/` directory and is not
+  the deployment path.
+
 ## Explicit non-goals
 
 - No server rendering at request time and no API routes. A live dashboard needs a hosted

@@ -4,3 +4,5 @@ dist/
 .content/
 *.log
 .DS_Store
+.vercel
+.env*

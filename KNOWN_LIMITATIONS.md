@@ -101,8 +101,25 @@ content exists.
   its brightness would alter the footer design, so the exemption is documented instead.
 - All browser testing used the Chromium in the local Playwright cache. Firefox and WebKit
   are not installed; cross-engine differences are covered by standards-based CSS/JS only.
-- **The custom 404 page is honored by GitHub Pages.** A plain local static server returns
-  its own 404 body; the built `dist/404.html` is the artifact GitHub Pages serves.
+
+## Deployment
+
+- **Production is Vercel:** <https://backstop-site-zeta.vercel.app> (project
+  `backstop-site`, Root Directory `web`, framework Astro, build `pnpm build`, output
+  `dist`). Pushes to `main` deploy automatically; the same static tree carries marketing,
+  docs, playground and console.
+- The build origin is an environment variable, not a constant. `SITE_URL` on the project
+  is `https://backstop-site-zeta.vercel.app`; unset, the build falls back to
+  `https://ravaniroshan.github.io/backstop`. It drives canonicals, OpenAPI servers,
+  robots, the sitemap and the `.well-known` catalogs. `SITE_BASE` must stay unset for a
+  root deployment.
+- `vercel.json` in `web/` carries the build settings and the Blume response headers
+  (Markdown content types, CORS on discovery docs, CSP on SVG assets). `cleanUrls` and
+  `trailingSlash: false` match the site's slashless canonicals.
+- The legacy GitHub Pages workflow (`.github/workflows/pages.yml`) still references the
+  retired `site/` directory. It is not the deployment path anymore; use Vercel.
+- A plain local static server returns its own 404 body. On Vercel, `dist/404.html` is
+  served for unknown paths (verified with a live request).
 
 ## Verification
 
@@ -114,6 +131,7 @@ content exists.
 - Performance budgets are measured locally only. Field Core Web Vitals cannot be reported
   without real traffic.
 - Visual regression is screenshot review, not pixel-diff automation.
-- GitHub Pages deployment itself (subpath hosting, HTTPS, CDN compression, the served
-  404) is not exercised locally; only the static output served from the domain root is
-  audited. The measured transfer sizes are uncompressed upper bounds.
+- The Vercel deployment was verified live: `/`, `/docs/quickstart`, `/dashboard`,
+  `/playground`, `/integrations` and `/docs/ledger` return 200, unknown paths return 404,
+  and canonicals/robots/sitemap carry the production alias. CDN compression and edge
+  behavior are not measured; the local audit numbers are uncompressed upper bounds.

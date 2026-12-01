@@ -190,7 +190,9 @@ The `apiKey` hits are Blume i18n strings; the `api_key` hits are documentation s
 - No visual-regression pixel diff; screenshots are reviewed by eye.
 - No cross-browser matrix beyond Chromium (the only browser in the local Playwright cache).
 - No field Core Web Vitals.
-- GitHub Pages deployment itself (subpath, custom 404) is not exercised locally; the static
-  output was audited as served from the domain root.
+- Deployment: production is Vercel (<https://backstop-site-zeta.vercel.app>). Verified live
+  after deploy — landing, docs, dashboard and playground return 200, unknown paths 404,
+  and canonical/robots/sitemap use the Vercel origin. CDN compression and edge cache
+  behavior are not measured; local numbers remain uncompressed upper bounds.
 - Console settings preferences and toasts are session-only; persistence is out of scope
   and labeled as such in the UI.
