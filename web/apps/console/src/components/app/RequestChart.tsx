@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { SeriesPoint } from "@/lib/telemetry";
 
 export function RequestChart({
@@ -21,7 +22,7 @@ export function RequestChart({
           )
           .join(". ")}`}
       >
-        {series.map((point) => {
+        {series.map((point, index) => {
           const total = point.allowed + point.blocked;
           const stack = total ? (total / max) * 100 : 0;
           const blockedShare = total ? (point.blocked / total) * 100 : 0;
@@ -30,7 +31,12 @@ export function RequestChart({
             <div className="app-bar-col" key={point.label}>
               <div
                 className="app-bar-stack"
-                style={{ height: `${stack}%` }}
+                style={
+                  {
+                    height: `${stack}%`,
+                    "--i": index,
+                  } as CSSProperties
+                }
                 title={`${point.label} — ${point.allowed} allowed, ${point.blocked} blocked`}
               >
                 <div
