@@ -89,7 +89,7 @@
     "og": {
       "description": "Hard limits for AI agents. Token and dollar budgets, circuit breaking, priority admission and a spend ledger — in-process, with no proxy.",
       "enabled": true,
-      "site": "ravaniroshan.github.io"
+      "site": "backstop-site-zeta.vercel.app"
     },
     "openInChat": [
       "v0",
@@ -108,7 +108,7 @@
       "popular": [],
       "provider": "orama"
     },
-    "site": "https://ravaniroshan.github.io/backstop",
+    "site": "https://backstop-site-zeta.vercel.app",
     "structuredData": true,
     "theme": {
       "accent": {

@@ -13,10 +13,16 @@ All notable changes to Backstop should be documented in this file.
 
 ### Launch readiness pass
 
+- **The repository points at the live deployment.** The README, architecture notes and
+  build defaults still named the retired GitHub Pages origin. Source defaults, generated
+  Blume catalogs, docs and the repository homepage field now use
+  `https://backstop-site-zeta.vercel.app`, and GitHub Pages is disabled so exactly one
+  site is live.
 - **Docs metadata follows the deployment.** `compose.mjs` rewrote Blume's JSON and text
   artifacts but skipped HTML, so every `/docs/**` page still advertised the retired
   GitHub Pages origin in its canonical, Open Graph and JSON-LD tags. HTML is now rewritten
-  too, and the production build carries zero `ravaniroshan.github.io` references.
+  too, and the production build carries zero references to the retired GitHub Pages
+  origin.
 - **`robots.txt` is spec-valid.** Blume's `Content-Signal` declaration is not part of the
   robots.txt grammar and made strict validators reject the file; it is disabled. `Allow: /`
   still admits every crawler and `llms.txt` still advertises the machine-readable docs.
@@ -268,12 +274,13 @@ All notable changes to Backstop should be documented in this file.
   again, so the page is complete without it; and everything is revealed once.
   The hero enters on load, the sections arrive as the reader reaches them, the
   strip of marks fades in one after another, and the proof numbers count up.
-- **The site is published to GitHub Pages**, at
-  <https://ravaniroshan.github.io/backstop/>. The repository's Pages setting was
-  already "GitHub Actions" as the build source, but nothing was building it —
-  which is why the project URL 404'd. The base path is not written down
-  anywhere: `configure-pages` reports where GitHub will actually serve the
-  site, and the build takes its base path and its canonical URL from there.
+- **The site is published** at <https://backstop-site-zeta.vercel.app/>. It
+  first shipped on GitHub Pages, whose build source was already "GitHub
+  Actions" but nothing was building it — which is why the project URL 404'd.
+  The base path was not written down anywhere: `configure-pages` reported
+  where GitHub would serve the site, and the build took its base path and its
+  canonical URL from there. The deploy target is Vercel now, serving from the
+  root.
 - **The hero sits on a dithered field.** The dashboard screenshot, rendered as
   a one-bit halftone, tears open into full colour where the cursor sweeps. It
   is [Originkit](https://originkit.dev)'s `dither-reveal` component, ported:

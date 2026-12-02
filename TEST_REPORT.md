@@ -236,7 +236,7 @@ LCP < 2.5 s and CLS < 0.1 targets. The two long tasks are the console entry bund
 | Check | Result |
 |---|---|
 | Sitemap | 35 URLs, every one resolves to built output |
-| Canonicals | 35/35 begin `https://ravaniroshan.github.io/backstop` |
+| Canonicals | 35/35 begin `https://backstop-site-zeta.vercel.app` |
 | Internal links | 17 unique references, 0 broken |
 | Structured data | 19 JSON-LD blocks, all parse |
 | Open Graph | 35 `og:image` tags; `og.jpg` returns 200 (263,565 B) |

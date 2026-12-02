@@ -78,7 +78,7 @@ export default defineConfig({
   feedback: false,
 
   deployment: {
-    site: process.env.SITE_URL ?? "https://ravaniroshan.github.io/backstop",
+    site: process.env.SITE_URL ?? "https://backstop-site-zeta.vercel.app",
     base: process.env.SITE_BASE ?? "",
   },
 });

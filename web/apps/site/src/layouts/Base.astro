@@ -24,7 +24,7 @@ const {
 
 const siteUrl = (
   (import.meta as ImportMeta & { env?: Record<string, string> }).env?.SITE_URL ??
-  "https://ravaniroshan.github.io/backstop"
+  "https://backstop-site-zeta.vercel.app"
 ).replace(/\/+$/, "");
 // Join against the deployment base, not the origin: `new URL("/product", siteUrl)`
 // would resolve to the host root and drop `/backstop`.

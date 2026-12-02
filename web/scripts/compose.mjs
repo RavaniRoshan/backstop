@@ -28,7 +28,7 @@ writeFileSync(join(out, ".nojekyll"), "");
  * routes are discoverable too.
  */
 const siteBase = (
-  process.env.SITE_URL ?? "https://ravaniroshan.github.io/backstop"
+  process.env.SITE_URL ?? "https://backstop-site-zeta.vercel.app"
 ).replace(/\/+$/, "");
 
 /**
@@ -38,7 +38,7 @@ const siteBase = (
  * the sitemap; rewrite the remaining text artifacts so a deployment never
  * advertises another host.
  */
-const generatedBase = "https://ravaniroshan.github.io/backstop";
+const generatedBase = "https://backstop-site-zeta.vercel.app";
 if (siteBase !== generatedBase) {
   const rewriteArtifact = (dir) => {
     for (const entry of readdirSync(dir)) {
@@ -48,7 +48,7 @@ if (siteBase !== generatedBase) {
         continue;
       }
       // Blume bakes the origin into the docs HTML too (canonical, OG). Include
-      // HTML so a deployment never advertises the old GitHub Pages host.
+      // HTML so a deployment never advertises a stale host.
       if (!/\.(html|json|txt|xml|md|mdx)$/.test(entry)) continue;
       const body = readFileSync(path, "utf8");
       if (!body.includes(generatedBase)) continue;

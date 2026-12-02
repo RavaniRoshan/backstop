@@ -769,7 +769,7 @@ const payload = {
   "servers": [
     {
       "description": "Backstop",
-      "url": "https://ravaniroshan.github.io/backstop"
+      "url": "https://backstop-site-zeta.vercel.app"
     }
   ],
   "tags": [
@@ -792,7 +792,7 @@ const payload = {
   ],
   "externalDocs": {
     "description": "Backstop documentation",
-    "url": "https://ravaniroshan.github.io/backstop/"
+    "url": "https://backstop-site-zeta.vercel.app/"
   }
 };
 

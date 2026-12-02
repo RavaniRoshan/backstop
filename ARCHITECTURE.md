@@ -133,8 +133,8 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
 - One static tree (`web/dist`) is deployed to Vercel as project `backstop-site`:
   <https://backstop-site-zeta.vercel.app>. Root Directory `web`, framework Astro,
   install `pnpm install`, build `pnpm build`, output `dist`. Pushes to `main` deploy.
-- The build origin comes from the `SITE_URL` environment variable (the Vercel alias when
-  set, `https://ravaniroshan.github.io/backstop` otherwise). `Base.astro`,
+- The build origin comes from the `SITE_URL` environment variable (defaulting to the
+  Vercel alias, `https://backstop-site-zeta.vercel.app`). `Base.astro`,
   `astro.config.mjs` and `compose.mjs` read it, and `compose.mjs` rewrites the Blume text
   artifacts (`openapi.json`, `.well-known/*`, readability manifest) that bake in an
   origin at generation time.
