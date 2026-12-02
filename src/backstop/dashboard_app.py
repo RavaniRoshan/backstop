@@ -50,6 +50,34 @@ _SECURITY_HEADERS = (
     ("Cross-Origin-Opener-Policy", "same-origin"),
 )
 
+_CORS_METHODS = "GET, HEAD, OPTIONS"
+_CORS_HEADERS = "Authorization, Content-Type"
+
+
+def _cors_headers(
+    origin: str | None, allowed: tuple[str, ...]
+) -> tuple[tuple[str, str], ...]:
+    """Return the CORS response headers for one request.
+
+    Only an explicitly configured origin is echoed back. A wildcard is never
+    emitted: the dashboard serves budget and traffic data, and an allowlist is
+    the point. ``Vary: Origin`` is always present when any origin is configured
+    so a cache cannot serve one origin's response to another.
+    """
+    if not allowed:
+        return ()
+    headers: list[tuple[str, str]] = [("Vary", "Origin")]
+    if origin and origin.rstrip("/") in allowed:
+        headers.extend(
+            (
+                ("Access-Control-Allow-Origin", origin),
+                ("Access-Control-Allow-Methods", _CORS_METHODS),
+                ("Access-Control-Allow-Headers", _CORS_HEADERS),
+                ("Access-Control-Max-Age", "600"),
+            )
+        )
+    return tuple(headers)
+
 
 class Dashboard:
     """Owns the sampler (and optional demo workload) for one dashboard server."""
@@ -65,6 +93,7 @@ class Dashboard:
         token: str | None = None,
         demo: Any = None,
         theme: str = "auto",
+        cors_origins: tuple[str, ...] = (),
     ) -> None:
         if mode not in ("live", "demo"):
             raise ValueError(f"mode must be live or demo, got {mode!r}")
@@ -72,6 +101,17 @@ class Dashboard:
             raise ValueError("live mode cannot use a demo workload")
         if theme not in ("auto", "dark", "light"):
             raise ValueError(f"theme must be auto, dark or light, got {theme!r}")
+        normalised_origins = tuple(
+            origin.strip().rstrip("/")
+            for origin in cors_origins
+            if isinstance(origin, str) and origin.strip()
+        )
+        for origin in normalised_origins:
+            if "://" not in origin:
+                raise ValueError(
+                    f"cors_origins must be absolute origins like "
+                    f"http://localhost:3002, got {origin!r}"
+                )
         if mode == "demo":
             from .dashboard_demo import DemoWorkload
 
@@ -85,6 +125,7 @@ class Dashboard:
         self.title = title
         self.token = token
         self.theme = theme
+        self.cors_origins = normalised_origins
         self.sampler = Sampler(interval)
         self._demo = demo
         self._sink = None
@@ -171,14 +212,43 @@ def make_dashboard_app(dashboard: Dashboard) -> Callable:
 
     Routes: ``/`` (page), ``/api/snapshot`` (JSON, ETag-aware), ``/assets/*``,
     ``/healthz``. Every response carries a restrictive CSP with no external
-    origins, so the dashboard cannot quietly fetch anything.
+    origins, so the dashboard cannot quietly fetch anything. When
+    ``cors_origins`` is configured, responses to those origins also carry CORS
+    headers and ``OPTIONS`` answers a preflight — the browser cannot read the
+    snapshot of a loopback server otherwise.
     """
 
     def app(environ: dict[str, Any], start_response: Callable) -> list[bytes]:
+        cors = _cors_headers(environ.get("HTTP_ORIGIN"), dashboard.cors_origins)
+
+        def start_with_cors(
+            status: str, headers: list[tuple[str, str]], exc_info: Any = None
+        ) -> Any:
+            headers = list(headers) + list(cors)
+            if exc_info is not None:
+                return start_response(status, headers, exc_info)
+            return start_response(status, headers)
+
         method = environ.get("REQUEST_METHOD", "GET").upper()
+        if method == "OPTIONS":
+            if any(name == "Access-Control-Allow-Origin" for name, _ in cors):
+                return _respond(
+                    start_with_cors,
+                    "204 No Content",
+                    b"",
+                    "text/plain; charset=utf-8",
+                    extra=(("Allow", _CORS_METHODS),),
+                )
+            return _respond(
+                start_with_cors,
+                "403 Forbidden",
+                b"cors origin not allowed",
+                "text/plain; charset=utf-8",
+            )
+
         if method not in ("GET", "HEAD"):
             return _respond(
-                start_response,
+                start_with_cors,
                 "405 Method Not Allowed",
                 b"",
                 "text/plain; charset=utf-8",
@@ -187,7 +257,7 @@ def make_dashboard_app(dashboard: Dashboard) -> Callable:
 
         if dashboard.token and not _authorized(environ, dashboard.token):
             return _respond(
-                start_response,
+                start_with_cors,
                 "401 Unauthorized",
                 b"unauthorized",
                 "text/plain; charset=utf-8",
@@ -197,14 +267,14 @@ def make_dashboard_app(dashboard: Dashboard) -> Callable:
         path = environ.get("PATH_INFO", "/") or "/"
         if path in ("/", "/index.html"):
             return _respond(
-                start_response,
+                start_with_cors,
                 "200 OK",
                 dashboard.page().encode("utf-8"),
                 "text/html; charset=utf-8",
             )
         if path == "/assets/app.css":
             return _respond(
-                start_response,
+                start_with_cors,
                 "200 OK",
                 APP_CSS.encode("utf-8"),
                 "text/css; charset=utf-8",
@@ -212,20 +282,20 @@ def make_dashboard_app(dashboard: Dashboard) -> Callable:
             )
         if path == "/assets/app.js":
             return _respond(
-                start_response,
+                start_with_cors,
                 "200 OK",
                 APP_JS.encode("utf-8"),
                 "text/javascript; charset=utf-8",
                 cache="public, max-age=300",
             )
         if path == "/api/snapshot":
-            return _snapshot(environ, start_response, dashboard)
+            return _snapshot(environ, start_with_cors, dashboard)
         if path == "/healthz":
-            return _health(start_response, dashboard)
+            return _health(start_with_cors, dashboard)
         if path == "/favicon.ico":
-            return _respond(start_response, "204 No Content", b"", "image/x-icon")
+            return _respond(start_with_cors, "204 No Content", b"", "image/x-icon")
         return _respond(
-            start_response, "404 Not Found", b"not found", "text/plain; charset=utf-8"
+            start_with_cors, "404 Not Found", b"not found", "text/plain; charset=utf-8"
         )
 
     app.backstop_dashboard = dashboard  # type: ignore[attr-defined]

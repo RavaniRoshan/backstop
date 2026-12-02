@@ -125,6 +125,77 @@ def test_bearer_token_auth():
         app.backstop_dashboard.stop()
 
 
+def test_cors_echoes_configured_origin_and_varies():
+    app = dashboard_wsgi_app(cors_origins=("http://localhost:3002",))
+    try:
+        status, headers, _ = _request(
+            app,
+            "/api/snapshot",
+            extra={"HTTP_ORIGIN": "http://localhost:3002"},
+        )
+        assert status == "200 OK"
+        assert headers["Access-Control-Allow-Origin"] == "http://localhost:3002"
+        assert headers["Vary"] == "Origin"
+
+        # An origin that is not on the allowlist gets no CORS permission, while
+        # the response itself still works (the browser is the one that blocks).
+        status, headers, _ = _request(
+            app,
+            "/api/snapshot",
+            extra={"HTTP_ORIGIN": "https://evil.example"},
+        )
+        assert status == "200 OK"
+        assert "Access-Control-Allow-Origin" not in headers
+        assert headers["Vary"] == "Origin"
+    finally:
+        app.backstop_dashboard.stop()
+
+
+def test_cors_preflight_answers_without_auth():
+    app = dashboard_wsgi_app(
+        token="secret-token",
+        cors_origins=("http://localhost:3002",),
+    )
+    try:
+        status, headers, body = _request(
+            app,
+            "/api/snapshot",
+            method="OPTIONS",
+            extra={"HTTP_ORIGIN": "http://localhost:3002"},
+        )
+        assert status == "204 No Content"
+        assert body == b""
+        assert headers["Access-Control-Allow-Origin"] == "http://localhost:3002"
+        assert headers["Access-Control-Allow-Methods"] == "GET, HEAD, OPTIONS"
+        assert "Authorization" in headers["Access-Control-Allow-Headers"]
+        assert headers["Vary"] == "Origin"
+
+        status, _, _ = _request(
+            app,
+            "/api/snapshot",
+            method="OPTIONS",
+            extra={"HTTP_ORIGIN": "https://evil.example"},
+        )
+        assert status == "403 Forbidden"
+    finally:
+        app.backstop_dashboard.stop()
+
+
+def test_cors_is_off_by_default_and_validates_origins():
+    app = dashboard_wsgi_app()
+    try:
+        _, headers, _ = _request(
+            app, "/api/snapshot", extra={"HTTP_ORIGIN": "http://localhost:3002"}
+        )
+        assert "Access-Control-Allow-Origin" not in headers
+        assert "Vary" not in headers
+    finally:
+        app.backstop_dashboard.stop()
+
+    with pytest.raises(ValueError, match="absolute origins"):
+        Dashboard(cors_origins=("localhost:3002",))
+
+
 def test_methods_routes_and_healthz():
     app = dashboard_wsgi_app()
     try:

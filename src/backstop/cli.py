@@ -853,6 +853,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="require this bearer token; mandatory when --host is not loopback",
     )
     dashboard.add_argument(
+        "--cors-origin",
+        action="append",
+        default=[],
+        metavar="ORIGIN",
+        help="allow this browser origin to read the snapshot (repeatable), "
+        "e.g. http://localhost:3002; off by default",
+    )
+    dashboard.add_argument(
         "--theme",
         choices=("auto", "dark", "light"),
         default="auto",
@@ -1142,6 +1150,7 @@ def main(argv: list[str] | None = None) -> int:
             token=args.token,
             demo=workload,
             theme=args.theme,
+            cors_origins=tuple(args.cors_origin or ()),
         )
         try:
             serve_dashboard(
