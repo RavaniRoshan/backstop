@@ -147,6 +147,30 @@ Screenshots captured with Playwright Chromium (`chromium-1234`) at 1440×1000 an
 
 Served from a local static server with no network latency; treat as a lower bound.
 
+## Production Lighthouse — 2026-12-02
+
+Lighthouse 12 against `https://backstop-site-zeta.vercel.app/` (mobile emulation, simulated
+throttling, headless Chromium).
+
+| Category | Score |
+|---|---|
+| Performance | 92 |
+| Accessibility | 97 |
+| Best practices | 100 |
+| SEO | 100 |
+
+FCP 1.5 s, LCP 2.5 s, CLS 0.024, TBT 240 ms, Speed Index 3.0 s, 504 kB transferred. The
+single accessibility finding is the decorative `aria-hidden` footer wordmark (WCAG 1.4.3
+incidental text). The pre-fix run of the same page scored 75 with LCP 5.4 s and 1.05 MB,
+driven by the 730 kB hero panorama; the art-directed 184 kB mobile crop and 399 kB desktop
+re-encode fixed it.
+
+Production sweep: 59 unique internal URLs reachable from the sitemap and in-page links all
+return 200; 7/7 keyboard assertions pass (mega menu opens on Enter and closes on Escape,
+theme control labelled, connect dialog opens/closes with focus return, command palette
+opens); `/`, `/docs`, `/dashboard`, `/changelog`, `/get-started`, `/security` and
+`/benchmarks` make zero third-party network requests.
+
 ## Full web audit — 2026-12-01
 
 Second pass over the complete built output (`web/dist`, 52 HTML documents; 51 reachable

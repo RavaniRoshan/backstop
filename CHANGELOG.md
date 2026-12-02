@@ -27,6 +27,12 @@ All notable changes to Backstop should be documented in this file.
 - **Console meta descriptions describe the surface, not the fixture.** The production
   console is the live/no-adapter build, so "simulated" wording came out of the HTML
   descriptions; the on-screen "Simulated data" chip still marks the demo build.
+- **Baseline security headers.** `vercel.json` now sends `X-Content-Type-Options`,
+  `Referrer-Policy`, `X-Frame-Options` and a restrictive `Permissions-Policy` on every
+  response.
+- **Public copy stops leaking internals.** The live console's empty state no longer names
+  `src/data/live.ts` or the demo build; it explains how to run `backstop dashboard` and
+  attach it, and points trace readers at the playground.
 
 ### One palette for the site and the console
 

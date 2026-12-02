@@ -35,10 +35,9 @@ export default function OverviewPage() {
 
       {kpis.length === 0 ? (
         <EmptyState title="No telemetry yet">
-          The runtime has produced no samples, or no endpoint is attached. Use
-          Connect in the header to point this console at
-          <code>backstop dashboard</code>. The fixture showcase is the default
-          local build; the live transport lives in <code>src/data/live.ts</code>.
+          The runtime has produced no samples, or no endpoint is attached. Run
+          <code>backstop dashboard</code> in the process that wraps your client,
+          then use Connect in the header to point this console at it.
         </EmptyState>
       ) : null}
 

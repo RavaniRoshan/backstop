@@ -25,7 +25,7 @@ export default function LiveTracesPage() {
       {rows.length === 0 ? (
         <EmptyState title="No decisions to replay">
           A trace replay needs a recorded request tail. Connect a runtime to read
-          its decisions, or use the demo build to watch a deterministic run.
+          its decisions, or open the playground to watch a deterministic run.
         </EmptyState>
       ) : (
         <LiveTrace rows={rows} />
