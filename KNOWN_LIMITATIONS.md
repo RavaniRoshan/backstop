@@ -38,7 +38,6 @@
 | Route | Reason |
 |---|---|
 | `/blog` | No written posts exist in the repository |
-| `/changelog` | Release notes beyond the current version are not available in this workspace |
 | `/about` | No company or maintainer narrative is available beyond the GitHub repository |
 | `/community` | No community channel is documented |
 | `/pricing` | Backstop is MIT-licensed with no paid tier documented |

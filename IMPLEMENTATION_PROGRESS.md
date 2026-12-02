@@ -111,6 +111,17 @@ Full output re-audited with Playwright Chromium and axe-core 4.10.2:
 - `AGENTS.md` gained a "Public vs internal" subsection defining the boundary and the
   `git status --ignored` check.
 
+## Documentation truth pass — 2026-12-02
+
+- Removed the stale `/changelog` row from `KNOWN_LIMITATIONS.md`. The route shipped in
+  `da70fef` and is linked from the nav, mega menu, footer and sitemap; the omitted-route
+  table now lists only `/blog`, `/about`, `/community` and `/pricing`.
+- Amended the same off-limits list in `IMPLEMENTATION_PLAN.md` so the plan and the
+  limitations file agree.
+- Re-checked the remaining limitation claims against the tree: `pages.yml` still targets
+  `site/` as documented, and `TEST_REPORT.md`'s audit section already accounts for the
+  changelog page (52 documents, 35 required routes, 35 sitemap URLs).
+
 ## History
 
 - The first iteration shipped a single Next.js static export inside `site/`. It verified

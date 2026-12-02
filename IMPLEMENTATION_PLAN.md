@@ -103,7 +103,8 @@ and be linked from navigation, footer, or a parent page.
 | `/dashboard/settings/` | Read-only settings |
 
 Off-limits routes (no truthful content available; documented in `KNOWN_LIMITATIONS.md`):
-`/blog`, `/changelog`, `/about`, `/community`, `/pricing`.
+`/blog`, `/about`, `/community`, `/pricing`. (`/changelog` was added during
+implementation once the repository could supply a truthful release timeline.)
 
 ## Review Focus
 
