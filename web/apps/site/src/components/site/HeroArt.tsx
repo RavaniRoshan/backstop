@@ -12,14 +12,24 @@ export function HeroArt() {
 
   return (
     <div className="hero-stage" aria-label="Runtime enforcement preview">
-      <img
-        className="hero-stage-img"
-        src="/assets/terrain.webp"
-        alt=""
-        width={2172}
-        height={724}
-        fetchPriority="high"
-      />
+      <picture>
+        {/* The wide panorama is cropped to a tall box on phones; a centre crop
+            at full height keeps it sharp at a fraction of the bytes. */}
+        <source
+          media="(max-width: 860px)"
+          srcSet="/assets/terrain-mobile.webp"
+          width={1080}
+          height={724}
+        />
+        <img
+          className="hero-stage-img"
+          src="/assets/terrain.webp"
+          alt=""
+          width={2172}
+          height={724}
+          fetchPriority="high"
+        />
+      </picture>
       <div className="hero-stage-scrim" aria-hidden="true" />
 
       <span className="hero-stage-tag">

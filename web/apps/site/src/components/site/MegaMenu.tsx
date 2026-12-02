@@ -165,7 +165,7 @@ const menus: Record<MenuId, Menu> = {
       },
     ],
     proof: {
-      image: "/assets/terrain.webp",
+      image: "/assets/terrain-640.webp",
       badge: "In-process",
       title: "0.0972 ms median control-path overhead",
       href: "/docs/benchmarks/",

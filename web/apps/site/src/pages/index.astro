@@ -37,6 +37,22 @@ const jsonLd = {
   title="Hard limits for AI agents — Backstop"
   description="Stop runaway LLM calls before they reach your provider. Backstop enforces token and dollar budgets inside your OpenAI or Anthropic client with one wrap call."
 >
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/assets/terrain-mobile.webp"
+    media="(max-width: 860px)"
+    fetchpriority="high"
+  />
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/assets/terrain.webp"
+    media="(min-width: 861px)"
+    fetchpriority="high"
+  />
   <script
     slot="head"
     type="application/ld+json"

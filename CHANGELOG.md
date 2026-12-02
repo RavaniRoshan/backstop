@@ -11,6 +11,23 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Launch readiness pass
+
+- **Docs metadata follows the deployment.** `compose.mjs` rewrote Blume's JSON and text
+  artifacts but skipped HTML, so every `/docs/**` page still advertised the retired
+  GitHub Pages origin in its canonical, Open Graph and JSON-LD tags. HTML is now rewritten
+  too, and the production build carries zero `ravaniroshan.github.io` references.
+- **`robots.txt` is spec-valid.** Blume's `Content-Signal` declaration is not part of the
+  robots.txt grammar and made strict validators reject the file; it is disabled. `Allow: /`
+  still admits every crawler and `llms.txt` still advertises the machine-readable docs.
+- **The hero background is responsive and much smaller.** The 730 kB panorama is
+  recompressed to 399 kB for desktop, a 184 kB centre crop (1080 × 724) is served below
+  860 px through `<picture>`, and both paths are preloaded. The mega-menu thumbnail drops
+  from 730 kB to 13 kB.
+- **Console meta descriptions describe the surface, not the fixture.** The production
+  console is the live/no-adapter build, so "simulated" wording came out of the HTML
+  descriptions; the on-screen "Simulated data" chip still marks the demo build.
+
 ### One palette for the site and the console
 
 - **The console now consumes the marketing palette.** `console.css` maps every semantic

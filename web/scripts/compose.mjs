@@ -47,7 +47,9 @@ if (siteBase !== generatedBase) {
         rewriteArtifact(path);
         continue;
       }
-      if (!/\.(json|txt|xml|md|mdx)$/.test(entry)) continue;
+      // Blume bakes the origin into the docs HTML too (canonical, OG). Include
+      // HTML so a deployment never advertises the old GitHub Pages host.
+      if (!/\.(html|json|txt|xml|md|mdx)$/.test(entry)) continue;
       const body = readFileSync(path, "utf8");
       if (!body.includes(generatedBase)) continue;
       writeFileSync(path, body.split(generatedBase).join(siteBase));

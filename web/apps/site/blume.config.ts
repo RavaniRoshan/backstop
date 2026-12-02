@@ -69,6 +69,10 @@ export default defineConfig({
 
   agents: {
     llmsTxt: true,
+    // `Content-Signal` is not part of the robots.txt spec and makes strict
+    // validators reject the file. `Allow: /` already permits search and agents,
+    // and llms.txt advertises the machine-readable docs.
+    contentSignals: false,
   },
 
   feedback: false,
