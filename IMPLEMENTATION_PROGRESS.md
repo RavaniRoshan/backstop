@@ -8,7 +8,7 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 | Phase | Deliverable | Status |
 |---|---|---|
 | 0 | Repository and product audit | done |
-| 1 | Design direction (violet marketing, lime console, two-scope tokens) | done |
+| 1 | Design direction (one violet palette, two scopes: marketing + console geometry) | done |
 | 2 | Foundation: pnpm workspace, tokens, typography, icons, theme engine | done |
 | 3 | Marketing site: 36 Astro routes, nav, mega menu, footer, feature sections | done |
 | 4 | Documentation: Blume at `/docs/**`, repo-sourced content, search, TOC | done |
@@ -42,7 +42,8 @@ Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken interna
   requests, analytics, audit log, budgets, policies, agents, circuit breakers,
   concurrency, providers, observability, alerts, integrations, settings and playground.
 - **`web/packages/tokens`** — `marketing.css` (violet identity) and `console.css`
-  (`.app-theme` lime palette). Both keyed on `data-theme`; system mode follows the device.
+  (same palette inside `.app-theme`, softer geometry only). Both keyed on `data-theme`;
+  system mode follows the device.
 - **`web/packages/typography`** — self-hosted Hubot Sans, Geist and Geist Mono via
   Fontsource variable packages.
 - **`web/packages/icons`** — Hugeicons Free re-exports used by both apps.
@@ -172,7 +173,8 @@ build, and 57 Python dashboard tests.
   but coupled marketing, docs, console and playground into one bundle and kept a second
   copy of the design system.
 - The second iteration rebuilt the ecosystem under `web/` as an Astro + Vite workspace,
-  ported the components and routes, preserved the approved violet and lime palettes, the
+  ported the components and routes, preserved the approved violet identity (now shared by
+  the console too), the
   hover mega menu, the scroll-aware nav without a progress line, and the footer structure
   the product owner asked to keep.
 - Console content is a labeled deterministic fixture; the playground is a browser model.

@@ -1,6 +1,7 @@
-/* Backstop console — an app-scoped color system.
-   Marketing and documentation keep the violet identity in globals.css.
-   Everything below remaps the semantic tokens inside .app-theme only. */
+/* Backstop console — one palette with the marketing site.
+   Colors come from `@backstop/tokens/console.css` (mirroring marketing.css).
+   This file only adds console-scoped geometry and motion, plus component
+   styling. */
 
 .app-theme {
   /* Geometry: scoped, so the marketing site keeps its square identity. */
@@ -21,7 +22,7 @@
 
 :root[data-theme="dark"] .app-theme .btn--primary,
 :root[data-theme="dark"] .app-theme .btn--primary:hover {
-  color: #0c0e10;
+  color: var(--primary-foreground);
 }
 
 .app-theme ::selection {
@@ -1939,8 +1940,8 @@
   border-radius: var(--app-r-popover);
   background: var(--surface);
   box-shadow:
-    0 24px 70px -20px rgba(10, 14, 8, 0.35),
-    0 2px 8px rgba(10, 14, 8, 0.08);
+    0 24px 70px -20px rgba(13, 13, 13, 0.35),
+    0 2px 8px rgba(13, 13, 13, 0.08);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -2119,8 +2120,8 @@
   border-radius: 999px;
   background: var(--surface);
   box-shadow:
-    0 1px 2px rgba(10, 14, 8, 0.25),
-    inset 0 0 0 1px rgba(10, 14, 8, 0.12);
+    0 1px 2px rgba(13, 13, 13, 0.25),
+    inset 0 0 0 1px rgba(13, 13, 13, 0.12);
   transform: translateX(2px);
   transition: transform var(--app-t-fast) var(--app-ease-out);
 }
@@ -2131,7 +2132,7 @@
 }
 
 :root[data-theme="dark"] .app-switch[data-checked] .app-switch-thumb {
-  background: #0c0e10;
+  background: var(--bg);
 }
 
 /* Compact density — tighter operational tables. */
@@ -2394,7 +2395,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--app-r-popover);
   background: var(--surface);
-  box-shadow: 0 16px 40px -18px rgba(10, 14, 8, 0.4);
+  box-shadow: 0 16px 40px -18px rgba(13, 13, 13, 0.4);
 }
 
 .app-select-item {
@@ -2609,8 +2610,8 @@
 
 .app-connect-field input:focus-visible {
   outline: none;
-  border-color: var(--lime);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 22%, transparent);
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--violet) 22%, transparent);
 }
 
 .app-connect-error {
@@ -2640,13 +2641,13 @@
 }
 
 .app-connect-primary {
-  border: 1px solid var(--lime);
-  background: var(--lime);
-  color: var(--lime-ink);
+  border: 1px solid var(--violet-solid);
+  background: var(--violet-solid);
+  color: var(--primary-foreground);
 }
 
 .app-connect-primary:hover {
-  background: color-mix(in srgb, var(--lime) 88%, white);
+  background: var(--violet-solid-deep);
 }
 
 .app-connect-primary:disabled {

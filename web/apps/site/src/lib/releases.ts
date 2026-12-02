@@ -33,6 +33,7 @@ export const releases: Release[] = [
       "The site, the documentation, the playground and the runtime console rebuilt as one static build, with a shared design system and honest states for every data surface.",
     highlights: [
       "A new marketing system: landing, product, solutions, security, benchmarks, integrations and get-started pages, with light and dark themes resolved before first paint.",
+      "One violet palette across the landing page, the documentation and the runtime console, with only geometry and density scoped per surface.",
       "One theme preference shared by the site, the docs and the console, following the device when set to system.",
       "Documentation generated from the repository's own docs at build time, so the site and the source never tell different stories.",
       "A runtime console covering budgets, policies, requests, live traces, circuit breakers, concurrency, providers, alerts and settings.",

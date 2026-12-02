@@ -21,7 +21,7 @@ web/
 │       ├── playground/index.html      deterministic simulator
 │       └── src/pages/*.tsx     one page module per view
 ├── packages/
-│   ├── tokens/                marketing.css (violet) + console.css (lime scope)
+│   ├── tokens/                marketing.css + console.css (one violet palette)
 │   ├── typography/            Fontsource: Geist, Geist Mono, Hubot Sans
 │   └── icons/                 Hugeicons free glyphs used by both apps
 ├── scripts/
@@ -88,10 +88,11 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
 
 ## Styling
 
-- Two token sheets, one per scope. `packages/tokens/src/marketing.css` defines the public
+- Two token sheets, one palette. `packages/tokens/src/marketing.css` defines the public
   violet identity (light `:root`, dark `[data-theme="dark"]`).
-  `packages/tokens/src/console.css` remaps the same semantic names inside `.app-theme` —
-  lime on charcoal — and every `.app-*` component consumes those tokens only.
+  `packages/tokens/src/console.css` remaps the same semantic names to the same hex values
+  inside `.app-theme` — only geometry and density differ — and every `.app-*` component
+  consumes those tokens only.
 - The theme attribute is set before paint by an inline script in the layouts and the
   console HTML shells, so there is no flash. System mode follows
   `prefers-color-scheme` until the visitor picks light or dark. Portalled console surfaces

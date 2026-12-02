@@ -11,12 +11,11 @@ mode, violet on near-black in dark mode, square geometry, 1px hairlines, mono te
 labels, editorial serif-free type. This rebuild extends that system rather than replacing
 it on marketing, documentation and every public page.
 
-The runtime console is the deliberate exception. Product direction for this build is a
-two-scope identity: the public site speaks in the violet brand voice, while the console
-(`/dashboard/*`, `/playground/`) uses a separate industrial palette — lime signal on
-charcoal — to read as an operator tool rather than a marketing surface. The palette is
-scoped to `.app-theme` and never leaks into marketing or documentation. Fonts stay
-shared across both scopes.
+The runtime console now shares that identity. The console (`/dashboard/*`,
+`/playground/`) uses the same violet-on-off-white / violet-on-near-black palette as the
+public site; only geometry and motion are scoped tighter under `.app-theme`. The
+console therefore reads as the operator view of the same product rather than a separate
+brand. Fonts stay shared across every scope.
 
 ## Typography
 
@@ -64,34 +63,24 @@ except inside the isolated scene overrides already documented.
 
 Status must never be conveyed by color alone: pair with a label or icon.
 
-## App scope — runtime console palette
+## Console scope — same palette, tighter geometry
 
-`web/packages/tokens/src/console.css` remaps the same semantic token names inside `.app-theme`; every app
-component consumes those tokens, so no app component hardcodes a hex value. The scope
-resolves its palette from the same `data-theme` attribute as the rest of the site, so the
-console follows the device preference until the visitor makes an explicit choice.
+`web/packages/tokens/src/console.css` mirrors the marketing palette inside `.app-theme`
+(same hex values, including the dark set), plus one console-only token:
+`--text-on-accent` (`#5c5c61` light / `#b6b3bd` dark) for copy on `--badge-accent`
+washes such as the first-run panel. Every app component consumes those tokens, so no
+app component hardcodes a hex value. The scope resolves from the same `data-theme`
+attribute as the rest of the site, so the console follows the device preference until
+the visitor makes an explicit choice.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--bg` | `#f5f5f0` | `#0c0e10` | Console background |
-| `--surface` | `#ffffff` | `#181b1e` | Panels, cards |
-| `--surface-2` | `#f0f1ea` | `#202428` | Nested rows, insets |
-| `--ink` | `#171a18` | `#f4f4f5` | Primary text |
-| `--muted` | `#656d68` | `#8b949e` | Secondary text |
-| `--text-on-accent` | `#5a615b` | `#a6aeb6` | Text on `--badge-accent` washes (first-run panel) |
-| `--line` | `#d6d8d2` | `#30363b` | 1px rules, borders |
-| `--violet`* | `#3f6212` | `#a3e635` | Signal: active nav, bars, meters |
-| `--success` | `#15803d` | `#22c55e` | Allowed, closed, operational |
-| `--warning` | `#a16207` | `#eab308` | Half-open, degraded, shadows |
-| `--danger` | `#b91c1c` | `#ef4444` | Blocked, open, exhausted |
-
-\* The token keeps its brand name for compatibility with shared component CSS; inside
-`.app-theme` it resolves to the console signal color, not the marketing violet.
+What differs is geometry and motion, not color: `.app-theme` defines `--app-r-*`
+(4/6/8/10/12 px) and `--app-t-*` (100/180/280 ms), so the console can use softer
+corners and faster chrome while the marketing site keeps square corners.
 
 Rules for the app scope:
 
 - Marketing and documentation never render inside `.app-theme`; the console never uses
-  marketing chrome.
+  marketing page chrome. Both draw from the same palette.
 - Charts use `--violet` for allowed volume and `--danger` for blocked volume; the legend
   repeats the labels so color is never the only signal.
 - The top bar shows a visible "Simulated data" badge in the fixture build. A live build
@@ -220,7 +209,7 @@ The console ships two data modes behind a build-time alias (`@workspace` in
 - Charts: uPlot canvas in the console (`TrafficChart`), token-colored and rebuilt on theme
   change; axis labels state the window. No fake precision.
 - Console palette: Base UI dialog + cmdk, hairline panel, grouped mono section labels,
-  lime selected row in dark; opens on Cmd/Ctrl+K, `/` or the topbar trigger.
+  violet selected row in dark; opens on Cmd/Ctrl+K, `/` or the topbar trigger.
 - Feedback: sonner toast, lower right, surface fill and hairline border; confirms local UI
   actions only, never implies a runtime mutation.
 - Overlays portalled outside `.app-frame` carry `app-theme` so tokens survive the portal.

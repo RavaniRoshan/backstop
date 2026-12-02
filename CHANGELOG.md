@@ -11,6 +11,20 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### One palette for the site and the console
+
+- **The console now consumes the marketing palette.** `console.css` maps every semantic
+  token inside `.app-theme` to the same hex values as `marketing.css` — violet accents,
+  white/near-black surfaces, the same borders and status colours — so the landing page,
+  docs and runtime console read as one product. Only geometry, density and motion stay
+  console-scoped.
+- **The connect dialog no longer relies on undefined tokens.** Its primary button
+  referenced `--lime`/`--lime-ink`, which were never defined after the palette merge; it
+  now uses `--violet-solid` and `--primary-foreground`, and focus/hover states use the
+  shared violet tokens.
+- **Audit.** axe-core over all 16 console routes in both schemes at 1440 px and 390 px
+  reports zero findings; the build, route and fixture gates stay green.
+
 ### One theme, every surface — and a contrast pass
 
 - **The theme choice now carries across the whole ecosystem.** The marketing site and

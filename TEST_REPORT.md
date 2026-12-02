@@ -132,8 +132,8 @@ Screenshots captured with Playwright Chromium (`chromium-1234`) at 1440×1000 an
 | `/dashboard/` light + dark | Sidebar, KPI row, allowed/blocked chart, budget meters, enforcement events; "Simulated data" chip visible. |
 | `/dashboard/requests/` light + dark | TanStack table, provider select popup right-aligned under its trigger, filters and detail panel render. |
 | `/dashboard/analytics/` light + dark | uPlot area chart with axis labels, legend and textual reading panel. |
-| `/dashboard/settings/` light + dark | Console behavior panel; olive switches in checked state; compact rows. |
-| Command palette, light + dark | Grouped routes, search filtering, lime selected row in dark. |
+| `/dashboard/settings/` light + dark | Console behavior panel; violet switches in checked state; compact rows. |
+| Command palette, light + dark | Grouped routes, search filtering, violet selected row in dark. |
 | `/playground/` | Controls, KPIs, utilization, breaker state, decision log, generated config; export toast. |
 | Footer, light + dark | Legacy structure preserved: brand block, four link columns, license line, version, theme control, outsize wordmark. |
 | 390 px home + console | Nav collapses to hamburger, hero stacks, console drawer opens, no horizontal scroll. |

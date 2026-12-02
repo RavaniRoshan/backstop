@@ -96,9 +96,11 @@ Deep routes need a trailing slash when served statically:
 
 - **Tokens only.** Colours, radii, spacing, fonts and motion come from
   `packages/tokens` and CSS variables. No hardcoded hex values in components.
-- **Two identities, one system.** Marketing is square-cornered violet
-  (`--violet*`). The console keeps lime/charcoal and applies its softer radii
-  only under `.app-theme` (`--app-r-*`). Do not leak one into the other.
+- **One palette, two geometries.** Marketing and console share the violet
+  identity and the same semantic hex values (`--violet*`, `--surface`, status
+  colours); the console applies its softer radii and compact density only under
+  `.app-theme` (`--app-r-*`). A colour change lands in `marketing.css` and
+  `console.css` in the same commit; geometry stays scoped.
 - **Theme resolution happens before first paint.** `Base.astro` and the console
   shells set `data-theme` from `localStorage` + `prefers-color-scheme`; keep it
   that way and keep the toggle accessible. All three surfaces share the
