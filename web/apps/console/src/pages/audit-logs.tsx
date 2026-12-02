@@ -25,7 +25,7 @@ export default function AuditLogPage() {
         </header>
         {rows.length === 0 ? (
           <EmptyState title="No changes recorded">
-            No policy or configuration change has been reported to this build.
+            No policy or configuration change has been reported to this console.
             The audit log is read-only by design.
           </EmptyState>
         ) : (

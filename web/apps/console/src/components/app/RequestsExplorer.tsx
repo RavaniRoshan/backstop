@@ -26,12 +26,6 @@ const filters: { id: Filter; label: string }[] = [
   { id: "circuit_open", label: "Circuit open" },
 ];
 
-const providers: { value: string; label: string }[] = [
-  { value: "all", label: "All providers" },
-  { value: "OpenAI", label: "OpenAI" },
-  { value: "Anthropic", label: "Anthropic" },
-];
-
 const columns: ColumnDef<RequestRow>[] = [
   {
     accessorKey: "time",
@@ -126,6 +120,20 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
     return list;
   }, [filter, provider]);
 
+  const providerOptions = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        rows
+          .map((item) => item.provider)
+          .filter((name): name is string => Boolean(name)),
+      ),
+    ).sort();
+    return [
+      { value: "all", label: "All providers" },
+      ...names.map((name) => ({ value: name, label: name })),
+    ];
+  }, [rows]);
+
   const table = useReactTable({
     data: rows,
     columns,
@@ -204,7 +212,7 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
                 <Select.Positioner sideOffset={4} align="end" alignItemWithTrigger={false}>
                   <Select.Popup className="app-theme app-select-popup">
                     <Select.List>
-                      {providers.map((item) => (
+                      {providerOptions.map((item) => (
                         <Select.Item key={item.value} value={item.value} className="app-select-item">
                           <Select.ItemText>{item.label}</Select.ItemText>
                           <Select.ItemIndicator className="app-select-check">
@@ -278,13 +286,15 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
                   <td>
                     <strong>{item.agent}</strong>
                   </td>
-                  <td>{item.provider}</td>
+                  <td>{item.provider ?? "—"}</td>
                   <td className="mono">{item.policy}</td>
                   <td>
                     <StatusPill status={item.outcome} />
                   </td>
                   <td className="num">{formatNumber(item.tokens)}</td>
-                  <td className="num">{item.latencyMs} ms</td>
+                  <td className="num">
+                    {item.latencyMs === null ? "—" : `${item.latencyMs} ms`}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -343,7 +353,8 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
                   <div>
                     <dt>Provider</dt>
                     <dd>
-                      {row.provider} · {row.model}
+                      {row.provider ?? "not recorded"}
+                      {row.model ? ` · ${row.model}` : ""}
                     </dd>
                   </div>
                   <div>
@@ -356,7 +367,9 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
                   </div>
                   <div>
                     <dt>Latency</dt>
-                    <dd className="num">{row.latencyMs} ms</dd>
+                    <dd className="num">
+                      {row.latencyMs === null ? "not recorded" : `${row.latencyMs} ms`}
+                    </dd>
                   </div>
                 </dl>
                 <p className="app-inspector-note">{describe(row)}</p>
@@ -370,11 +383,12 @@ export function RequestsExplorer({ rows }: { rows: RequestRow[] }) {
 }
 
 function describe(row: RequestRow) {
+  const provider = row.provider ?? "the provider";
   if (row.outcome === "blocked") {
     return `The request did not fit under ${row.policy}; Backstop raised a budget error before dispatch. No provider call was made.`;
   }
   if (row.outcome === "circuit_open") {
-    return `A failure threshold had been reached for ${row.provider}, so ${row.policy} failed fast in-process after ${row.latencyMs} ms.`;
+    return `A failure threshold had been reached for ${provider}, so ${row.policy} failed fast in-process.`;
   }
-  return `${formatNumber(row.tokens)} tokens were admitted under ${row.policy} and the call was dispatched to ${row.provider}.`;
+  return `${formatNumber(row.tokens)} tokens were admitted under ${row.policy} and the call was dispatched to ${provider}.`;
 }

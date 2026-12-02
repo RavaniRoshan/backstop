@@ -79,6 +79,7 @@ Run everything from `web/` unless stated otherwise.
 | `pnpm install` | Install the workspace |
 | `pnpm dev` | Astro dev server for the site |
 | `pnpm -r typecheck` | Typecheck site and console |
+| `pnpm test:unit` | Unit tests for the console simulation helpers |
 | `pnpm build` | **Demo** build: site + console fixtures + compose into `dist/` |
 | `pnpm build:production` | **Live** build: site + console with no fixtures + compose |
 | `pnpm verify` | Route presence, required routes, internal link resolution |
@@ -114,11 +115,25 @@ Deep routes need a trailing slash when served statically:
 The console resolves `@workspace` to one of two modules at build time:
 
 - `src/data/demo.ts` — fixtures for local preview and the demo build.
-- `src/data/live.ts` — an empty adapter for production. No fixtures, honest
-  empty states, "no telemetry adapter".
+- `src/data/live.ts` — the transport for production. It polls the runtime's
+  read-only `GET /api/snapshot` (2 s interval, 5 s timeout, optional bearer
+  token) and renders honest empty states when nothing is configured. No fixtures.
 
 `vite build` (default) uses demo. `vite build --mode live` uses live.
 `pnpm build:production` is what Vercel runs, so the deployed console is live.
+
+Invariants for the transport:
+
+- The runtime side is `Dashboard(cors_origins=())` by default; cross-origin
+  reads require `--cors-origin`. Do not open CORS by default.
+- The browser stores the endpoint and token only in `localStorage`
+  (`backstop-console-endpoint`, `backstop-console-token`), written by the
+  connect dialog. Never compile a secret into a bundle.
+- `GET /api/snapshot` is read-only. Do not add mutation calls to the console
+  without a real control-plane API and auth review.
+- Do not hand-edit `web/apps/site/src/generated/{app.css,data.json}` for font or
+  theme changes unless you are deliberately updating the ejected runtime; an
+  ejected Blume project no longer regenerates them.
 
 Rules:
 
@@ -165,7 +180,7 @@ Update the document that owns the thing you changed:
 | `DEPENDENCY_DECISIONS.md` | Adopted and rejected libraries, with reasons |
 | `LICENSE_AUDIT.md` | Licence status of every bundled asset/library |
 | `TEST_REPORT.md` | What was run, what passed, with commands |
-| `KNOWN_LIMITATIONS.md` | Honest gaps (missing transports, mock surfaces) |
+| `KNOWN_LIMITATIONS.md` | Honest gaps. It currently reads "No known limitations"; keep it that way unless a genuine, unfixed gap exists. Read-only dashboard, labelled simulations, static output and omitted routes are contracts, not limitations. |
 
 A user-visible or architectural change is not finished until its document is
 current.

@@ -35,7 +35,7 @@ Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken interna
 - **`web/packages/icons`** — Hugeicons Free re-exports used by both apps.
 - **Console interaction layer** — Base UI dialog/select/switch, cmdk command palette
   (Cmd/Ctrl+K, `/`, topbar trigger), TanStack Table v8 request explorer, uPlot analytics
-  chart, sonner toasts, Motion page transition, and session-only density/reduced-motion
+  chart, sonner toasts, Motion page transition, and browser-local density/reduced-motion
   preferences in Settings. All scoped to `apps/console`.
 - **`web/scripts`** — `prepare-content.mjs` (docs copy, GitHub link rewrite, duplicate
   title strip), `compose.mjs` (merge both dists), `verify.mjs` (route + link audit).
@@ -122,6 +122,37 @@ Full output re-audited with Playwright Chromium and axe-core 4.10.2:
   `site/` as documented, and `TEST_REPORT.md`'s audit section already accounts for the
   changelog page (52 documents, 35 required routes, 35 sitemap URLs).
 
+## Live console transport, docs fonts, zero-limitation pass — 2026-12-02
+
+- **CORS is opt-in for the runtime snapshot.** `Dashboard(cors_origins=())` is the
+  default; the CLI exposes repeatable `--cors-origin`. Preflights are answered before
+  auth (204 allowed / 403 otherwise), the origin is echoed exactly and responses carry
+  `Vary: Origin`. Covered by three new WSGI tests.
+- **The console has a live transport.** `src/data/live.ts` polls `GET /api/snapshot`
+  every 2 s with a 5 s timeout and a bearer token, maps KPIs, cumulative series,
+  sessions/tenants, audit events and detection alerts onto the shared surfaces, and
+  keeps honest nulls. `ConnectRuntime` writes the endpoint/token to `localStorage`;
+  nothing is compiled into a bundle.
+- **Preferences persist.** Density and reduced-motion moved from `sessionStorage` to
+  `localStorage` and the copy says "Saved in this browser".
+- **Bundle split.** The palette and Toaster are lazy-loaded; the shared console entry
+  dropped from ~556 kB to 476.24 kB (154.08 kB gzip).
+- **Unit tests added.** `apps/console/tests/simulation.test.ts` (6 cases) plus
+  `pnpm test:unit` at the workspace root.
+- **Docs typography unified.** Blume's `theme.fonts` now names Geist and Geist Mono;
+  the ejected runtime's `app.css`/`data.json` were updated in place, and the build emits
+  the faces, preloads and `--blume-font-*-src` mapping.
+- **Stale workflows removed.** `.github/workflows/pages.yml` and `deploy.yml` pointed at
+  the retired `site/`; both deleted. Vercel is the only deployment path.
+- **`KNOWN_LIMITATIONS.md` now reads "No known limitations"**, with deliberate contracts
+  and verification scope separated from gaps. All prior entries were either fixed by
+  this pass (live transport, persistence, docs fonts, bundle size) or are contracts
+  (read-only dashboard, labelled simulation, static output, omitted routes).
+
+Verification: `pnpm -r typecheck`, `pnpm test:unit` (6/6), `pnpm build`, `pnpm verify`
+(52 pages / 35 routes), `pnpm verify:workspace` (live clean, demo fixtures), production
+build, and 57 Python dashboard tests.
+
 ## History
 
 - The first iteration shipped a single Next.js static export inside `site/`. It verified
@@ -140,8 +171,7 @@ Full output re-audited with Playwright Chromium and axe-core 4.10.2:
 
 ## Open items
 
-See `KNOWN_LIMITATIONS.md`. The substantive ones: no live telemetry backend, docs chrome
-is Blume's own (vendor font/accent exception), console pages are client-rendered shells,
-console settings are session-only, the console entry bundle is large because the shared
-interaction layer is global, and the OXC peer warning from `@vitejs/plugin-react` remains
-informational.
+None. `KNOWN_LIMITATIONS.md` reads "No known limitations"; the remaining read-only
+dashboard, labelled simulations, static output and omitted routes are deliberate
+contracts, not gaps. The `@vitejs/plugin-react` OXC peer warning is informational and
+does not affect the build or hydration.

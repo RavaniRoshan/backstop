@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Toaster } from "sonner";
 import { Link } from "@/lib/link";
 import { usePathname } from "@/lib/link";
 import {
@@ -14,7 +20,20 @@ import { Mark } from "@/components/site/Mark";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { REPO } from "@/lib/content";
 import { CONSOLE_LINKS, CONSOLE_SECTIONS, normalize } from "@/lib/nav";
-import { CommandPalette, CommandPaletteTrigger } from "./CommandPalette";
+import { CommandPaletteTrigger } from "./CommandPaletteTrigger";
+import { ConnectRuntime } from "./ConnectRuntime";
+
+// The palette (cmdk) and the toast surface (sonner) are interaction-time
+// layers. Splitting them keeps the console entry bundle from carrying both on
+// every page load.
+const CommandPalette = lazy(() =>
+  import("./CommandPalette").then((module) => ({
+    default: module.CommandPalette,
+  })),
+);
+const Toaster = lazy(() =>
+  import("sonner").then((module) => ({ default: module.Toaster })),
+);
 import { workspace } from "@/lib/telemetry";
 import { useResolvedTheme } from "@/lib/use-theme";
 import { readReducedMotion } from "@/lib/preferences";
@@ -171,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Simulated data
               </span>
             ) : (
-              <span className="app-sim app-sim--live">No adapter</span>
+              <ConnectRuntime />
             )}
             <a className="app-github" href={REPO} rel="noreferrer" aria-label="Backstop on GitHub">
               <Github size={15} aria-hidden="true" />
@@ -191,28 +210,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <CommandPalette />
+      <Suspense fallback={null}>
+        <CommandPalette />
+      </Suspense>
 
-      <Toaster
-        position="bottom-right"
-        theme={theme}
-        offset={18}
-        toastOptions={{ className: "app-toast" }}
-        style={
-          {
-            "--normal-bg": "var(--surface)",
-            "--normal-text": "var(--ink)",
-            "--normal-border": "var(--line)",
-            "--success-bg": "var(--surface)",
-            "--success-text": "var(--ink)",
-            "--success-border": "var(--violet-wash-line)",
-            "--error-bg": "var(--surface)",
-            "--error-text": "var(--ink)",
-            "--error-border": "var(--danger)",
-            "--font-family": "var(--font-sans)",
-          } as React.CSSProperties
-        }
-      />
+      <Suspense fallback={null}>
+        <Toaster
+          position="bottom-right"
+          theme={theme}
+          offset={18}
+          toastOptions={{ className: "app-toast" }}
+          style={
+            {
+              "--normal-bg": "var(--surface)",
+              "--normal-text": "var(--ink)",
+              "--normal-border": "var(--line)",
+              "--success-bg": "var(--surface)",
+              "--success-text": "var(--ink)",
+              "--success-border": "var(--violet-wash-line)",
+              "--error-bg": "var(--surface)",
+              "--error-text": "var(--ink)",
+              "--error-border": "var(--danger)",
+              "--font-family": "var(--font-sans)",
+            } as React.CSSProperties
+          }
+        />
+      </Suspense>
     </div>
   );
 }

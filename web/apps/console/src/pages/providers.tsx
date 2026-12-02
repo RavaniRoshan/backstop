@@ -19,8 +19,8 @@ export default function ProvidersPage() {
 
       {providers.length === 0 ? (
         <EmptyState title="No providers observed">
-          Health is observed on the transport of a wrapped client. With no
-          adapter connected there is nothing to report.
+          Health is observed on the transport of a wrapped client. No runtime
+          is attached, or it has not made a provider call yet.
         </EmptyState>
       ) : (
       <div className="app-grid">
@@ -76,8 +76,12 @@ export default function ProvidersPage() {
                   <td>
                     <StatusPill status={breaker.state} />
                   </td>
-                  <td className="num">{breaker.failures}</td>
-                  <td className="num">{breaker.threshold}</td>
+                  <td className="num">
+                    {breaker.failures === null ? "—" : breaker.failures}
+                  </td>
+                  <td className="num">
+                    {breaker.threshold === null ? "—" : breaker.threshold}
+                  </td>
                   <td className="mono">{breaker.updated}</td>
                 </tr>
               ))}

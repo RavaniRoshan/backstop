@@ -109,13 +109,15 @@ export function LiveTrace({ rows }: { rows: RequestRow[] }) {
                 <td>
                   <strong>{row.agent}</strong>
                 </td>
-                <td>{row.provider}</td>
+                <td>{row.provider ?? "—"}</td>
                 <td className="mono">{row.policy}</td>
                 <td>
                   <StatusPill status={row.outcome} />
                 </td>
                 <td className="num">{formatNumber(row.tokens)}</td>
-                <td className="num">{row.latencyMs} ms</td>
+                <td className="num">
+                  {row.latencyMs === null ? "—" : `${row.latencyMs} ms`}
+                </td>
               </tr>
             ))}
           </tbody>

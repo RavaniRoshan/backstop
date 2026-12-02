@@ -37,8 +37,8 @@ export default function CircuitBreakersPage() {
 
       {breakers.length === 0 ? (
         <EmptyState title="No breakers reported">
-          Breaker state lives with the wrapped client and is reported here. No
-          adapter is connected in this build.
+          Breaker state lives with the wrapped client. No runtime is attached,
+          or it has not registered a session yet.
         </EmptyState>
       ) : (
       <div className="app-grid">
@@ -52,7 +52,9 @@ export default function CircuitBreakersPage() {
               <div>
                 <dt>Failures</dt>
                 <dd className="num">
-                  {breaker.failures} / {breaker.threshold}
+                  {breaker.failures === null || breaker.threshold === null
+                    ? "not reported"
+                    : `${breaker.failures} / ${breaker.threshold}`}
                 </dd>
               </div>
               <div>
@@ -60,16 +62,18 @@ export default function CircuitBreakersPage() {
                 <dd className="mono">{breaker.updated}</dd>
               </div>
             </dl>
-            <div className="app-meter app-meter--warning">
-              <i
-                style={{
-                  "--pct": `${Math.min(
-                    100,
-                    Math.round((breaker.failures / breaker.threshold) * 100),
-                  )}%`,
-                } as CSSProperties}
-              />
-            </div>
+            {breaker.failures !== null && breaker.threshold ? (
+              <div className="app-meter app-meter--warning">
+                <i
+                  style={{
+                    "--pct": `${Math.min(
+                      100,
+                      Math.round((breaker.failures / breaker.threshold) * 100),
+                    )}%`,
+                  } as CSSProperties}
+                />
+              </div>
+            ) : null}
             <p className="app-panel-note">
               Failure count against the trip threshold for this provider.
             </p>

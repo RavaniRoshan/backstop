@@ -141,7 +141,7 @@
   "feeds": [],
   "fontCssVars": [
     {
-      "cssVariable": "--blume-ff-inter",
+      "cssVariable": "--blume-ff-geist",
       "preloadWeights": [
         400,
         500,
@@ -152,7 +152,7 @@
       ]
     },
     {
-      "cssVariable": "--blume-ff-ibm-plex-mono",
+      "cssVariable": "--blume-ff-geist-mono",
       "preloadWeights": [
         400
       ],

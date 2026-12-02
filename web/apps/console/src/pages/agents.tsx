@@ -23,9 +23,8 @@ export default function AgentsPage() {
 
       {rows.length === 0 ? (
         <EmptyState title="No agents tracked">
-          Agent identities come from enforcement records. With no adapter
-          connected there is nothing to list; start a wrapped client to produce
-          them.
+          Agent identities come from live sessions. No runtime is attached, or
+          it has not registered a wrapped client yet.
         </EmptyState>
       ) : (
         <>
@@ -66,10 +65,13 @@ export default function AgentsPage() {
             </thead>
             <tbody>
               {rows.map((agent) => {
-                const percent = Math.min(
-                  100,
-                  Math.round((agent.tokens / agent.budget) * 100),
-                );
+                const percent =
+                  agent.budget && agent.budget > 0
+                    ? Math.min(
+                        100,
+                        Math.round((agent.tokens / agent.budget) * 100),
+                      )
+                    : null;
                 return (
                   <tr key={agent.id}>
                     <td>
@@ -82,17 +84,21 @@ export default function AgentsPage() {
                     <td className="num">{formatNumber(agent.budget)}</td>
                     <td className="num">{formatNumber(agent.requests)}</td>
                     <td>
-                      <div
-                        className={`app-meter app-meter--${
-                          percent >= 100
-                            ? "exhausted"
-                            : percent >= 80
-                              ? "warning"
-                              : "healthy"
-                        }`}
-                      >
-                        <i style={{ "--pct": `${percent}%` } as CSSProperties} />
-                      </div>
+                      {percent === null ? (
+                        <span className="mono">unbounded</span>
+                      ) : (
+                        <div
+                          className={`app-meter app-meter--${
+                            percent >= 100
+                              ? "exhausted"
+                              : percent >= 80
+                                ? "warning"
+                                : "healthy"
+                          }`}
+                        >
+                          <i style={{ "--pct": `${percent}%` } as CSSProperties} />
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

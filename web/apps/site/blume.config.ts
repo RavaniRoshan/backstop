@@ -26,6 +26,13 @@ export default defineConfig({
     accent: "violet",
     radius: "sm",
     mode: "system",
+    // Match the marketing interface: Geist for text and display, Geist Mono
+    // for code. Blume self-hosts these through Astro's Fonts API.
+    fonts: {
+      body: "geist",
+      display: "geist",
+      mono: "geist-mono",
+    },
   },
 
   markdown: {

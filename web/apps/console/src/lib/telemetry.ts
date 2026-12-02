@@ -1,3 +1,5 @@
+import * as source from "@workspace";
+
 export type Outcome = "allowed" | "blocked" | "circuit_open";
 
 export type Kpi = {
@@ -23,12 +25,12 @@ export type RequestRow = {
   id: string;
   time: string;
   agent: string;
-  provider: "OpenAI" | "Anthropic";
-  model: string;
+  provider: string | null;
+  model: string | null;
   policy: string;
   outcome: Outcome;
-  tokens: number;
-  latencyMs: number;
+  tokens: number | null;
+  latencyMs: number | null;
 };
 
 export type EnforcementEvent = {
@@ -52,8 +54,8 @@ export type Breaker = {
   id: string;
   name: string;
   state: "closed" | "open" | "half-open";
-  failures: number;
-  threshold: number;
+  failures: number | null;
+  threshold: number | null;
   updated: string;
 };
 
@@ -62,8 +64,8 @@ export type AgentRow = {
   name: string;
   status: "running" | "capped" | "idle";
   tokens: number;
-  budget: number;
-  requests: number;
+  budget: number | null;
+  requests: number | null;
 };
 
 export type PolicyRow = {
@@ -118,4 +120,23 @@ export interface TelemetryAdapter {
   alerts(): AlertRule[];
 }
 
-export { telemetry, workspace } from "@workspace";
+export type WorkspaceInfo = {
+  simulated: boolean;
+  label: string;
+  detail: string;
+};
+
+export type ConnectionConfig = {
+  endpoint: string;
+  token: string;
+};
+
+export const telemetry: TelemetryAdapter = source.telemetry;
+export const workspace: WorkspaceInfo = source.workspace;
+export const subscribe: (listener: () => void) => () => void = source.subscribe;
+export const getVersion: () => number = source.getVersion;
+export const readConfig: () => ConnectionConfig = source.readConfig;
+export const connect: (config: ConnectionConfig) => Promise<void> = source.connect;
+export const disconnect: () => void = source.disconnect;
+export const ready: Promise<void> = source.ready;
+

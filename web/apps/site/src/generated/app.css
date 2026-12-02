@@ -1379,4 +1379,13 @@ pre:has(.line.focused):hover .line:not(.focused) {
   --blume-accent-foreground: oklch(0.085 0 0);
 }
 
+/* Fonts: point Blume's role tokens at the self-hosted Geist faces that the
+   Astro Fonts API exposes as --blume-ff-* variables. Mirrors buildFontsCss
+   from theme.fonts; the project is ejected, so this is maintained here. */
+:root {
+  --blume-font-body-src: var(--blume-ff-geist);
+  --blume-font-display-src: var(--blume-ff-geist);
+  --blume-font-mono-src: var(--blume-ff-geist-mono);
+}
+
 

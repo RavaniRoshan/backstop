@@ -1,7 +1,31 @@
 # Test Report
 
-All results below were produced in this workspace on 2026-12-01 against `web/dist`
-served by `python3 -m http.server 3002`. Local-only numbers, not field data.
+All results below were produced in this workspace against `web/dist` served by
+`python3 -m http.server 3002`. Local-only numbers, not field data.
+
+## Live transport, CORS and docs fonts — 2026-12-02
+
+Commands and results from this pass:
+
+| Command | Result |
+|---|---|
+| `cd web && pnpm -r typecheck` | Done for `@backstop/site` and `@backstop/console` |
+| `cd web && pnpm test:unit` | 6/6 tests pass (`apps/console/tests/simulation.test.ts`: budget ceiling, admission queue, breaker transition, determinism, slice, formatting) |
+| `cd web && pnpm build` | Success; Astro reports 37 site pages, Vite 16 console entries; composed `web/dist` |
+| `cd web && pnpm verify` | `52 pages`, `35 required routes`, all internal links resolve |
+| `cd web && pnpm verify:workspace` | live pass `clean: 24 bundles carry no fixture sentinels`; demo pass `4 sentinel hits across 1 bundle` |
+| `python3 -m pytest tests/test_dashboard_wsgi.py tests/test_dashboard_ui.py -q` | 57 passed, including CORS preflight (204/403), allowed-origin echo and `Vary: Origin` |
+| `PYTHONPATH=src python3 -m backstop dashboard --help` | `--cors-origin` listed as repeatable |
+
+Bundle after the lazy split: console `main` 476.24 kB (154.08 kB gzip), command
+palette a separate 52.20 kB chunk; previously ~556 kB shared entry.
+
+Docs fonts: after setting `theme.fonts` to Geist / Geist Mono and mapping
+`--blume-font-*-src`, the build emits Geist woff2 faces, two preload links and
+`--blume-font-body-src:var(--blume-ff-geist)` in the docs CSS. Verified in
+`apps/site/dist/docs/index.html` and `apps/site/dist/_astro/`.
+
+## Build — 2026-12-01
 
 ## Build
 
@@ -183,8 +207,9 @@ The `apiKey` hits are Blume i18n strings; the `api_key` hits are documentation s
 
 ## What is not tested
 
-- No unit-test runner exists in the repository; simulation helpers are exercised through
-  the rendered playground only.
+- Unit tests cover the simulation helpers (`pnpm test:unit`, 6 cases). There is no React
+  component-test harness; component states are exercised through the rendered pages,
+  browser smoke scripts and screenshot review.
 - Accessibility is covered by axe-core sweeps plus manual keyboard/screenshot review, not
   by screen-reader session testing. The single documented exemption is the footer wordmark.
 - No visual-regression pixel diff; screenshots are reviewed by eye.
@@ -194,5 +219,8 @@ The `apiKey` hits are Blume i18n strings; the `api_key` hits are documentation s
   after deploy — landing, docs, dashboard and playground return 200, unknown paths 404,
   and canonical/robots/sitemap use the Vercel origin. CDN compression and edge cache
   behavior are not measured; local numbers remain uncompressed upper bounds.
-- Console settings preferences and toasts are session-only; persistence is out of scope
-  and labeled as such in the UI.
+- Console settings preferences persist in `localStorage` across reloads and are labelled
+  browser-local; they are never transmitted. Toasts confirm local UI actions only.
+- The live transport was tested against the runtime's WSGI snapshot with CORS enabled in
+  unit tests; it was not exercised end-to-end against a browser-attached external runtime
+  in this workspace.

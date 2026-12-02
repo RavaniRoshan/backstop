@@ -11,15 +11,21 @@ export default function LiveTracesPage() {
       <PageHead
         eyebrow="Observe"
         title="Live traces"
-        lede="A deterministic replay of the fixture's request tail. Playback timing is identical on every run, and no provider is contacted."
+        lede={
+          workspace.simulated
+            ? "A deterministic replay of the fixture's request tail. Playback timing is identical on every run, and no provider is contacted."
+            : "The connected runtime's decision tail, replayed in order. Playback is local; no provider is contacted."
+        }
       >
-        <span className="app-chip">{workspace.simulated ? "Replay" : "Not connected"}</span>
+        <span className="app-chip">
+          {workspace.simulated ? "Replay" : workspace.label}
+        </span>
       </PageHead>
 
       {rows.length === 0 ? (
         <EmptyState title="No decisions to replay">
-          A trace replay needs a recorded request tail. Connect an adapter to
-          stream decisions, or use the demo build to watch a deterministic run.
+          A trace replay needs a recorded request tail. Connect a runtime to read
+          its decisions, or use the demo build to watch a deterministic run.
         </EmptyState>
       ) : (
         <LiveTrace rows={rows} />

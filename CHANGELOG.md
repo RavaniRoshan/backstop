@@ -11,6 +11,31 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Live console transport and runtime CORS
+
+- **The console can attach to a running Backstop.** `src/data/live.ts` polls the
+  read-only `GET /api/snapshot` every 2 s with a 5 s timeout and optional bearer
+  token, mapping KPIs, series, sessions, audit events and detection alerts onto the
+  shared pages. Unset fields render as `—` rather than invented values. The connect
+  dialog writes the endpoint and token to `localStorage`; no endpoint or secret is
+  compiled into a bundle.
+- **CORS is opt-in on the runtime dashboard.** `Dashboard(cors_origins=())` is the
+  default and the CLI gained repeatable `--cors-origin`. Preflights are answered
+  before auth (204 allowed, 403 otherwise), the exact origin is echoed and responses
+  carry `Vary: Origin`. Covered by new WSGI tests.
+- **Preferences persist in the browser.** Console density and reduced-motion moved
+  from `sessionStorage` to `localStorage`; labels now read "Saved in this browser".
+- **Smaller console entry.** The command palette and toast layer are lazily loaded,
+  taking the shared entry from ~556 kB to 476.24 kB (154.08 kB gzip).
+- **Unit tests.** `apps/console/tests/simulation.test.ts` covers the budget ceiling,
+  admission queue, breaker transition, determinism, slicing and formatting;
+  `pnpm test:unit` runs them.
+- **Docs share the site type system.** Blume now uses Geist / Geist Mono (self-hosted
+  via Astro's Fonts API), replacing the unused Inter / IBM Plex Mono load and the
+  system-stack fallback.
+- **Retired workflows deleted.** `.github/workflows/pages.yml` and `deploy.yml`
+  referenced the superseded `site/` directory; Vercel is the only deployment path.
+
 ### The web ecosystem
 
 - **One build for every surface.** The marketing site, the documentation, the

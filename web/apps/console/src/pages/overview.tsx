@@ -18,10 +18,14 @@ export default function OverviewPage() {
         lede={
           workspace.simulated
             ? "A read-only view of a wrapped client. The numbers below are a local fixture, not live telemetry."
-            : "A read-only view of a wrapped client. No telemetry adapter is configured in this build."
+            : workspace.label === "Live runtime"
+              ? `Live read-only telemetry from ${workspace.detail}, polled every two seconds.`
+              : "A read-only view of a wrapped client. Use Connect in the header to attach a runtime."
         }
       >
-        <span className="app-chip">Last hour</span>
+        <span className="app-chip">
+          {workspace.simulated ? "Last hour" : "Rolling window"}
+        </span>
         {workspace.simulated ? (
           <span className="app-chip app-chip--warn">Fixture data</span>
         ) : null}
@@ -30,11 +34,11 @@ export default function OverviewPage() {
       {workspace.simulated ? <FirstRun /> : null}
 
       {kpis.length === 0 ? (
-        <EmptyState title="No telemetry connected">
-          This build ships without fixtures, so there is nothing to chart yet.
-          Wire a collector into the live adapter to populate this view. The
-          fixture showcase is the default build; the adapter contract lives in
-          <code>src/data/live.ts</code>.
+        <EmptyState title="No telemetry yet">
+          The runtime has produced no samples, or no endpoint is attached. Use
+          Connect in the header to point this console at
+          <code>backstop dashboard</code>. The fixture showcase is the default
+          local build; the live transport lives in <code>src/data/live.ts</code>.
         </EmptyState>
       ) : null}
 
@@ -57,7 +61,7 @@ export default function OverviewPage() {
         <section className="app-panel app-panel--chart" aria-labelledby="volume-title">
           <header className="app-panel-head">
             <h2 id="volume-title">Request volume</h2>
-            <span>last 24 hours</span>
+            <span>{workspace.simulated ? "last 24 hours" : "rolling samples"}</span>
           </header>
           <RequestChart
             series={series}
@@ -68,12 +72,13 @@ export default function OverviewPage() {
         <section className="app-panel" aria-labelledby="budget-title">
           <header className="app-panel-head">
             <h2 id="budget-title">Budget utilization</h2>
-            <span>4 clients</span>
+            <span>{budgets.length} clients</span>
           </header>
           <BudgetMeters budgets={budgets} />
           <p className="app-panel-note">
-            Local budgets in this fixture. The optional Redis integration shares
-            budgets across replicas.
+            {workspace.simulated
+              ? "Local budgets in this fixture. The optional Redis integration shares budgets across replicas."
+              : "Budgets come from the live sessions in the connected process. The optional Redis integration shares them across replicas."}
           </p>
         </section>
       </div>
@@ -117,7 +122,7 @@ export default function OverviewPage() {
         <section className="app-panel" aria-labelledby="providers-title">
           <header className="app-panel-head">
             <h2 id="providers-title">Provider health</h2>
-            <span>2 providers</span>
+            <span>{providers.length} providers</span>
           </header>
           <ul className="app-health">
             {providers.map((provider) => (

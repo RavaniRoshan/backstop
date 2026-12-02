@@ -9,6 +9,7 @@
     "preview": "python3 -m http.server 3002 --directory dist",
     "typecheck": "pnpm -r typecheck",
     "verify": "node scripts/verify.mjs",
-    "verify:workspace": "pnpm --filter @backstop/console build:live && node scripts/verify-workspace.mjs --expect=clean && pnpm --filter @backstop/console build && node scripts/verify-workspace.mjs --expect=demo"
+    "verify:workspace": "pnpm --filter @backstop/console build:live && node scripts/verify-workspace.mjs --expect=clean && pnpm --filter @backstop/console build && node scripts/verify-workspace.mjs --expect=demo",
+    "test:unit": "pnpm --filter @backstop/console test:unit"
   }
 }

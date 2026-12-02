@@ -33,7 +33,9 @@ export default function AnalyticsPage() {
         title="Analytics"
         lede="Request volume and the blocked share across the selected window. Change the range to compare steady state with a burst."
       >
-        <span className="app-chip">{workspace.simulated ? "Fixture window" : "Not connected"}</span>
+        <span className="app-chip">
+          {workspace.simulated ? "Fixture window" : workspace.label}
+        </span>
       </PageHead>
 
       {series.length === 0 ? (
@@ -44,18 +46,22 @@ export default function AnalyticsPage() {
       ) : (
         <>
       <div className="app-toolbar">
-        <div className="app-segment" role="group" aria-label="Select time range">
-          {ranges.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={range === item.id}
-              onClick={() => setRange(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {workspace.simulated ? (
+          <div className="app-segment" role="group" aria-label="Select time range">
+            {ranges.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={range === item.id}
+                onClick={() => setRange(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="app-chip">Rolling runtime window</span>
+        )}
         <span className="app-toolbar-meta">
           {formatNumber(total)} decisions · {rate.toFixed(1)}% blocked
         </span>
@@ -98,12 +104,12 @@ export default function AnalyticsPage() {
       <section className="app-panel">
         <header className="app-panel-head">
           <h2>Reading the chart</h2>
-          <span>Same fixture, three windows</span>
+          <span>{workspace.simulated ? "Same fixture, three windows" : "Live samples"}</span>
         </header>
         <p className="app-panel-note">
-          Blocked volume is concentrated in the burst intervals, which is what
-          a budget ceiling looks like from the outside: traffic keeps arriving,
-          and the guardrail stops the part that no longer fits.
+          {workspace.simulated
+            ? "Blocked volume is concentrated in the burst intervals, which is what a budget ceiling looks like from the outside: traffic keeps arriving, and the guardrail stops the part that no longer fits."
+            : "This chart reads the runtime's rolling sample ring. The range chips are hidden because the snapshot carries one window; restarting the process resets it."}
         </p>
       </section>
         </>

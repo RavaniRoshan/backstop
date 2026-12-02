@@ -22,8 +22,9 @@ export default function BudgetsPage() {
 
       {budgets.length === 0 ? (
         <EmptyState title="No budgets reported">
-          Budgets are read from a connected runtime. This build has no adapter,
-          so none are listed. Configuration lives in the runtime, not here.
+          Budgets are read from a connected runtime. No runtime is attached, or
+          it has not registered a session yet. Configuration lives in the
+          runtime, not here.
         </EmptyState>
       ) : (
         <>

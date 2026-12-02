@@ -47,18 +47,33 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
   `prepare-content.mjs` from `docs/*.md`. Repo-relative markdown links are rewritten to
   GitHub blob/tree URLs so the published site never 404s on a source link. A leading H1
   that repeats the frontmatter title is stripped so the layout does not print it twice.
-- Console pages read a deterministic fixture through
-  `apps/console/src/lib/telemetry.ts`; every surface carries a "Simulated data" chip.
-  There is no live Backstop API in this repository.
+- Console data resolves through the `@workspace` build alias to one of two
+  adapters: `apps/console/src/data/demo.ts` (deterministic fixtures, local demo build) or
+  `apps/console/src/data/live.ts` (the transport, production build). The demo build shows
+  a "Simulated data" chip; the live build shows a connection state and empty states until
+  an operator connects. Pages import the shared surface in
+  `apps/console/src/lib/telemetry.ts` and never know which mode they run in.
+- The live adapter polls the runtime's read-only `GET /api/snapshot` every 2 s with a
+  5 s `AbortController` timeout. `src/backstop/dashboard_app.py` serves the snapshot;
+  cross-origin reads are opt-in — `Dashboard(cors_origins=())` is the default and the CLI
+  exposes repeatable `--cors-origin`. Preflights are answered before auth (204 for an
+  allowed origin, 403 otherwise); the `Access-Control-Allow-Origin` header echoes the
+  exact origin and responses carry `Vary: Origin`. Bearer token auth is unchanged
+  (`Authorization: Bearer <token>` for any non-loopback bind).
+- The browser stores the runtime endpoint and token in `localStorage`
+  (`backstop-console-endpoint`, `backstop-console-token`), written only by the connect
+  dialog. No endpoint, token or secret is compiled into a bundle; the optional
+  `VITE_BACKSTOP_DASHBOARD` build variable is only a default endpoint.
 - Console interaction libraries are scoped to `apps/console`: Base UI (`dialog`, `select`,
   `switch`) for accessible primitives, cmdk for palette filtering, TanStack Table v8 for
   the request explorer, sonner for toasts, Motion for the page transition, and uPlot for
   the analytics series. None of them is imported by `apps/site`, so marketing and docs
   payloads are unchanged. Registries that require Tailwind or a shadcn theme (coss UI,
   ReUI, Facade UI, HeroUI) were used as design references only.
+- The command palette and the sonner toast layer are lazy-loaded (`React.lazy` +
+  `Suspense`), which keeps the shared console entry at ~476 kB / ~154 kB gzip.
 - The playground computes results with the pure functions in
   `apps/console/src/lib/simulation.ts`. Results are labeled as a browser model.
-- No client fetch of secrets. No API keys, tokens or endpoints are embedded.
 
 ## Navigation
 
@@ -82,9 +97,12 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
   `prefers-color-scheme` until the visitor picks light or dark. Portalled console surfaces
   (palette, select popup, toasts) carry the `app-theme` class so they inherit the same
   tokens outside the shell's DOM subtree.
-- Blume ships its own documentation chrome (Inter / IBM Plex Mono, violet accent) and
-  loads its own fonts. The docs content and routes are shared; the shell is vendor
-  chrome. This is a deliberate exception, recorded in `KNOWN_LIMITATIONS.md`.
+- Blume ships its own documentation chrome (sidebar, search, TOC, pager) and its own
+  violet accent. Its `theme.fonts` now names Geist (body and display) and Geist Mono
+  (code), self-hosted through Astro's Fonts API, so docs and marketing share one type
+  system. The extracted runtime (`src/generated/app.css`, `src/generated/data.json`) is
+  edited in place because an ejected Blume project no longer regenerates it; the mapping
+  is the `--blume-font-*-src` block at the end of `app.css`.
 - Tailwind v4 is installed only because Blume's generated docs CSS imports it; product
   components use the semantic token classes, not utility strings.
 
@@ -113,9 +131,9 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
   artifacts (`openapi.json`, `.well-known/*`, readability manifest) that bake in an
   origin at generation time.
 - `web/vercel.json` holds the build settings plus Blume's response headers; `cleanUrls`
-  and slashless trailing behavior match the canonicals. The old
-  `.github/workflows/pages.yml` still points at the retired `site/` directory and is not
-  the deployment path.
+  and slashless trailing behavior match the canonicals. The retired GitHub Pages
+  workflows (`.github/workflows/pages.yml`, `deploy.yml`) were deleted in this pass;
+  Vercel is the only deployment path.
 
 ## Explicit non-goals
 

@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/app/EmptyState";
 import { PageHead } from "@/components/app/PageHead";
 import { StatusPill } from "@/components/app/StatusPill";
-import { telemetry } from "@/lib/telemetry";
+import { telemetry, workspace } from "@/lib/telemetry";
 
 export default function AlertsPage() {
   const rules = telemetry.alerts();
@@ -11,7 +11,11 @@ export default function AlertsPage() {
       <PageHead
         eyebrow="Operate"
         title="Alerts"
-        lede="Rules over budget, circuit and rate conditions. The states shown are a fixture; the repository ships a Prometheus rule set you can adapt."
+        lede={
+          workspace.simulated
+            ? "Rules over budget, circuit and rate conditions. The states shown are a fixture; the repository ships a Prometheus rule set you can adapt."
+            : "Detector signals reported by the connected runtime. The repository also ships a Prometheus rule set you can adapt."
+        }
       >
         <span className="app-chip">{rules.length} rules</span>
       </PageHead>
@@ -24,7 +28,7 @@ export default function AlertsPage() {
         {rules.length === 0 ? (
           <EmptyState title="No alert rules">
             Rules are evaluated by your monitoring stack against exported
-            metrics. Nothing is configured in this build.
+            metrics. The runtime has not reported a detector signal.
           </EmptyState>
         ) : (
         <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>

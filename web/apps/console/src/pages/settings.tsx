@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Switch } from "@base-ui-components/react/switch";
 import { PageHead } from "@/components/app/PageHead";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
-import { telemetry } from "@/lib/telemetry";
+import { telemetry, workspace } from "@/lib/telemetry";
 import {
   readDensity,
   readReducedMotion,
@@ -21,10 +21,10 @@ export default function SettingsPage() {
       <PageHead
         eyebrow="Configure"
         title="Settings"
-        lede="Workspace configuration for this console. The values are read-only: this build exposes no write path to a runtime."
+        lede="Workspace configuration for this console. The values are read-only: the console has no write path to a runtime."
       >
         <span className="app-chip">Read-only</span>
-        <span className="app-chip app-chip--warn">No persistence</span>
+        <span className="app-chip app-chip--warn">Browser-local</span>
       </PageHead>
 
       <section className="app-panel" aria-labelledby="appearance-title">
@@ -44,7 +44,7 @@ export default function SettingsPage() {
       <section className="app-panel" aria-labelledby="behavior-title">
         <header className="app-panel-head">
           <h2 id="behavior-title">Console behavior</h2>
-          <span>Session only — not persisted</span>
+          <span>Saved in this browser</span>
         </header>
 
         <div className="app-setting-row">
@@ -69,7 +69,7 @@ export default function SettingsPage() {
         <div className="app-setting-row">
           <div>
             <strong id="motion-setting-label">Reduce motion</strong>
-            <p>Disables page and chart transitions for this browser session.</p>
+            <p>Disables page and chart transitions on this device.</p>
           </div>
           <Switch.Root
             className="app-switch"
@@ -85,16 +85,16 @@ export default function SettingsPage() {
         </div>
 
         <p className="app-panel-note">
-          These two preferences live in session storage for the console shell.
-          They do not reach a runtime, and they reset when the browser session
-          ends.
+          These two preferences are stored in this browser so they survive a
+          reload. They never reach a runtime, and clearing site data resets
+          them.
         </p>
       </section>
 
       <section className="app-panel" aria-labelledby="settings-title">
         <header className="app-panel-head">
           <h2 id="settings-title">Workspace</h2>
-          <span>Fixture values</span>
+          <span>{workspace.simulated ? "Fixture values" : "From the snapshot"}</span>
         </header>
         <dl className="app-detail">
           {rows.map((row) => (
@@ -109,7 +109,7 @@ export default function SettingsPage() {
         </dl>
         <p className="app-panel-note">
           Changing a budget, policy or exporter is a runtime configuration
-          change. Backstop does not persist settings in this build.
+          change. The console reads the snapshot and never writes it back.
         </p>
       </section>
     </div>

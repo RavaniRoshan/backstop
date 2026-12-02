@@ -20,8 +20,9 @@ export default function PoliciesPage() {
 
       {rows.length === 0 ? (
         <EmptyState title="No policies attached">
-          Policies are declared on the runtime and reported to this view. This
-          build has no adapter, so the list is empty.
+          Policies are declared on the runtime. The snapshot endpoint does not
+          export configuration, so this view stays empty until that contract
+          grows.
         </EmptyState>
       ) : (
         <>

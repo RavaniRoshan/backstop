@@ -13,6 +13,7 @@ import type {
   SeriesPoint,
   SettingRow,
   TelemetryAdapter,
+  ConnectionConfig,
 } from "@/lib/telemetry";
 
 export const workspace = {
@@ -557,3 +558,32 @@ export const telemetry: TelemetryAdapter = {
     return alertRules;
   },
 };
+
+// The demo fixture never polls. These exports keep the module surface
+// identical to src/data/live.ts so pages do not branch on the build mode.
+let version = 0;
+
+export function getVersion(): number {
+  return version;
+}
+
+export function subscribe(): () => void {
+  return () => {};
+}
+
+export function readConfig(): ConnectionConfig {
+  return { endpoint: "", token: "" };
+}
+
+export function connect(): Promise<void> {
+  return Promise.resolve();
+}
+
+export function disconnect() {}
+
+export const ready: Promise<void> = Promise.resolve();
+
+export function refresh(): Promise<void> {
+  version += 1;
+  return Promise.resolve();
+}

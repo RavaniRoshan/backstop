@@ -14,8 +14,10 @@ Styling comes from `packages/tokens/src/marketing.css` (public scope) or
 | `site/MegaMenu.tsx` | site | Hover-opened mega panels for Product, Solutions and Resources, with click and keyboard fallbacks. Links come from published routes only. |
 | `site/Footer.tsx` | site | Approved legacy-structure footer: brand block, four link columns, license line, version, theme control. |
 | `site/ThemeToggle.tsx` | site | Light / dark / system control; writes the storage key `lib/theme.ts` reads. |
-| `app/AppShell.tsx` | console | Console sidebar, topbar, breadcrumb, simulated-data chip, mobile drawer, Motion page wrapper, sonner `Toaster`, palette mount. |
+| `app/AppShell.tsx` | console | Console sidebar, topbar, breadcrumb, connection badge, mobile drawer, Motion page wrapper, lazy sonner `Toaster`, lazy palette mount. |
 | `app/CommandPalette.tsx` | console | Base UI `Dialog` + cmdk palette: Cmd/Ctrl+K, `/` outside inputs, `app:command-open` event, grouped console and guide routes, client-side navigation. |
+| `app/CommandPaletteTrigger.tsx` | console | Topbar trigger for the palette; the palette itself is lazy-loaded. |
+| `app/ConnectRuntime.tsx` | console | Base UI `Dialog` for the live transport: endpoint and bearer token, connect/disconnect, error display. Writes `localStorage` only; never transmits on its own. |
 
 ## Landing sections
 
@@ -79,11 +81,15 @@ solution content), `releases.ts` (the release timeline rendered at `/changelog/`
 mirroring `CHANGELOG.md`), `site.ts` (site origin helpers), `theme.ts`, `format.ts`,
 `stack-icons.ts`.
 
-`apps/console/src/lib/`: `telemetry.ts` (fixture data and the adapter shape),
+`apps/console/src/lib/`: `telemetry.ts` (shared adapter surface and types),
 `simulation.ts` (pure budget/admission arithmetic), `nav.ts` (console section
-manifest shared by the sidebar and palette), `preferences.ts` (session density and
-reduced-motion overrides), `use-theme.ts` (resolved theme observer),
+manifest shared by the sidebar and palette), `preferences.ts` (browser-local
+density and reduced-motion overrides), `use-theme.ts` (resolved theme observer),
 `content.ts`, `theme.ts`, `format.ts`, `link.tsx`.
+
+`apps/console/src/data/`: `demo.ts` (fixtures, resolved for the demo build) and
+`live.ts` (the `GET /api/snapshot` polling transport, resolved for production).
+The `@workspace` build alias chooses one; pages import the shared surface only.
 
 ## Deliberately absent
 

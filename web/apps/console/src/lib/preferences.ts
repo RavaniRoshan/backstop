@@ -12,7 +12,7 @@ export function applyPreferences() {
 
 export function readDensity(): Density {
   try {
-    return window.sessionStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "comfortable";
+    return window.localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "comfortable";
   } catch {
     return "comfortable";
   }
@@ -20,16 +20,16 @@ export function readDensity(): Density {
 
 export function setDensity(value: Density) {
   try {
-    window.sessionStorage.setItem(DENSITY_KEY, value);
+    window.localStorage.setItem(DENSITY_KEY, value);
   } catch {
-    /* session storage can be blocked; the attribute still applies */
+    /* local storage can be blocked; the attribute still applies */
   }
   document.documentElement.dataset.density = value;
 }
 
 export function readReducedMotion(): boolean {
   try {
-    return window.sessionStorage.getItem(MOTION_KEY) === "reduced";
+    return window.localStorage.getItem(MOTION_KEY) === "reduced";
   } catch {
     return false;
   }
@@ -37,9 +37,9 @@ export function readReducedMotion(): boolean {
 
 export function setReducedMotion(value: boolean) {
   try {
-    window.sessionStorage.setItem(MOTION_KEY, value ? "reduced" : "full");
+    window.localStorage.setItem(MOTION_KEY, value ? "reduced" : "full");
   } catch {
-    /* session storage can be blocked; the attribute still applies */
+    /* local storage can be blocked; the attribute still applies */
   }
   document.documentElement.dataset.motion = value ? "reduced" : "full";
 }

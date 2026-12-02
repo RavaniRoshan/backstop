@@ -8,6 +8,7 @@ import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { AppShell } from "./components/app/AppShell";
 import { applyPreferences } from "./lib/preferences";
+import { ready, subscribe } from "@/lib/telemetry";
 
 applyPreferences();
 
@@ -24,13 +25,23 @@ async function boot() {
   const mod = (await loader()) as { default: ComponentType };
   const Page = mod.default;
 
-  createRoot(el).render(
-    <StrictMode>
-      <AppShell>
-        <Page />
-      </AppShell>
-    </StrictMode>,
-  );
+  const root = createRoot(el);
+  function render() {
+    root.render(
+      <StrictMode>
+        <AppShell>
+          <Page />
+        </AppShell>
+      </StrictMode>,
+    );
+  }
+
+  // The live adapter resolves after its first snapshot (immediately when no
+  // endpoint is configured). Subsequent polls re-render the tree so pages can
+  // keep calling telemetry synchronously during render.
+  await ready;
+  render();
+  subscribe(render);
 }
 
 void boot();

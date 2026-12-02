@@ -50,8 +50,8 @@ export default function ObservabilityPage() {
         </header>
         {events.length === 0 ? (
           <EmptyState title="No events recorded">
-            The in-memory tail fills as enforcement decisions arrive. No adapter
-            is connected in this build.
+            The in-memory tail fills as enforcement decisions arrive. No runtime
+            is attached, or no audit log is configured.
           </EmptyState>
         ) : (
         <div className="app-table-wrap" role="region" aria-label="Data table" tabIndex={0}>
