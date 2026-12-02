@@ -3,6 +3,34 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Final craft audit, theme continuity and contrast — 2026-12-02
+
+| Check | Result |
+|---|---|
+| `cd web && pnpm -r typecheck` | Done for `@backstop/site` and `@backstop/console` |
+| `cd web && pnpm test:unit` | 6/6 tests pass |
+| `cd web && pnpm build` | 36 indexable pages, 16 console entries, composed `web/dist` |
+| `cd web && pnpm verify` | `52 pages`, `35 required routes`, all internal links resolve |
+| `cd web && pnpm verify:workspace` | live `clean: 25 bundles carry no fixture sentinels`; demo `4 sentinel hits across 1 bundle` |
+| Overflow sweep, 52 routes × 320/390/768/1024/1440/1920 px | zero horizontal-overflow findings |
+| axe-core (WCAG 2.0–2.2 A/AA), 52 routes, both schemes, 1440 and 390 px | one remaining node: `.footer-signature`, the `aria-hidden="true"` decorative wordmark (WCAG 1.4.3 incidental/logotype exemption). Console first-run and `/security` labels were fixed. |
+| Interaction suite (`/tmp/pw/interactions.mjs`, 33 assertions) | 33/33: nav and mega menu, command palette, request filters and inspector, playground export, copy buttons, docs search, theme persistence |
+| Theme continuity probes | marketing → docs → console all read `blume-theme`; a fresh context with `colorScheme: dark` renders dark on all four surfaces; system mode removes the key |
+
+Fixed in this pass:
+
+- **Theme continuity.** The site and console stored `backstop-theme`; the Blume docs
+  runtime hardcodes `blume-theme`, so a choice made on the marketing site did not reach
+  `/docs/`. All three now share `blume-theme`, migrating the legacy key once before
+  first paint.
+- **Contrast.** The console first-run panel's eyebrow, copy and Dismiss control now use
+  `--text-on-accent` (5.43:1 light, 6.08:1 dark) instead of `--muted` (4.43:1 dark).
+  The `/security` sealed gateway and egress labels keep their off-state treatment at
+  4.5:1 or better.
+
+Verification scope: Chromium (Playwright) only; no screen-reader, Firefox/WebKit or
+field Core Web Vitals pass was run in this environment.
+
 ## Live transport, CORS and docs fonts — 2026-12-02
 
 Commands and results from this pass:

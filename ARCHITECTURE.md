@@ -97,6 +97,13 @@ export in `site/` is superseded by `web/` and is removed in the consolidation co
   `prefers-color-scheme` until the visitor picks light or dark. Portalled console surfaces
   (palette, select popup, toasts) carry the `app-theme` class so they inherit the same
   tokens outside the shell's DOM subtree.
+- **One theme preference across every surface.** Marketing (`lib/theme.ts`), the console
+  (`lib/theme.ts`) and Blume's docs shell all read and write the same
+  `localStorage["blume-theme"]` key, because the docs runtime hardcodes that key. The
+  marketing and console init scripts migrate a legacy `backstop-theme` value once, then
+  write the shared key; "system" mode removes the key so the device preference applies.
+  A choice made on the landing page therefore follows into docs and the dashboard, and
+  vice versa.
 - Blume ships its own documentation chrome (sidebar, search, TOC, pager) and its own
   violet accent. Its `theme.fonts` now names Geist (body and display) and Geist Mono
   (code), self-hosted through Astro's Fonts API, so docs and marketing share one type

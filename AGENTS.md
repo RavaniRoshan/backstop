@@ -100,8 +100,10 @@ Deep routes need a trailing slash when served statically:
   (`--violet*`). The console keeps lime/charcoal and applies its softer radii
   only under `.app-theme` (`--app-r-*`). Do not leak one into the other.
 - **Theme resolution happens before first paint.** `Base.astro` and the console
-  shell set `data-theme` from `localStorage` + `prefers-color-scheme`; keep it
-  that way and keep the toggle accessible.
+  shells set `data-theme` from `localStorage` + `prefers-color-scheme`; keep it
+  that way and keep the toggle accessible. All three surfaces share the
+  `blume-theme` storage key (the docs runtime hardcodes it); never introduce a
+  second key. The init script migrates a legacy `backstop-theme` once.
 - **Motion is restrained.** Transform/opacity, ≤ 300 ms in the console, and
   `prefers-reduced-motion` removes movement without removing content. No scroll
   hijacking beyond the site's Lenis reveal.

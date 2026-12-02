@@ -78,6 +78,7 @@ console follows the device preference until the visitor makes an explicit choice
 | `--surface-2` | `#f0f1ea` | `#202428` | Nested rows, insets |
 | `--ink` | `#171a18` | `#f4f4f5` | Primary text |
 | `--muted` | `#656d68` | `#8b949e` | Secondary text |
+| `--text-on-accent` | `#5a615b` | `#a6aeb6` | Text on `--badge-accent` washes (first-run panel) |
 | `--line` | `#d6d8d2` | `#30363b` | 1px rules, borders |
 | `--violet`* | `#3f6212` | `#a3e635` | Signal: active nav, bars, meters |
 | `--success` | `#15803d` | `#22c55e` | Allowed, closed, operational |
@@ -101,8 +102,11 @@ Rules for the app scope:
 
 - One attribute drives every surface: `<html data-theme="light|dark">`, written by an
   inline script in the site layouts and console HTML shells before first paint so no flash occurs.
+- One storage key drives the preference on every surface: `localStorage["blume-theme"]`.
+  The docs runtime hardcodes that key, so the site and console use it too and migrate a
+  legacy `backstop-theme` value once. Never introduce a second key.
 - Two modes exist: `system` (default) and `explicit`. `system` reads
-  `prefers-color-scheme`; `explicit` is stored under `localStorage["backstop-theme"]`.
+  `prefers-color-scheme` and removes the stored key; `explicit` stores `light` or `dark`.
 - The toggle cycle is `system → opposite of resolved → system`. Returning to `system`
   clears the stored key, so following the device preference is always recoverable in one
   click. `apps/site/src/lib/theme.ts` owns the cycle; `apps/site/src/components/site/ThemeToggle.tsx` renders it.

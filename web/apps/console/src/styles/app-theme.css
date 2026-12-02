@@ -1621,10 +1621,15 @@
   letter-spacing: -0.01em;
 }
 
+.app-firstrun .app-eyebrow,
+.app-firstrun-copy > p:last-of-type,
+.app-firstrun .app-reset {
+  color: var(--text-on-accent);
+}
+
 .app-firstrun-copy > p:last-of-type {
   margin: 0 0 12px;
   max-width: 44ch;
-  color: var(--muted);
   font-size: 12.5px;
   line-height: 1.55;
 }

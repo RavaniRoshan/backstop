@@ -11,6 +11,21 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### One theme, every surface — and a contrast pass
+
+- **The theme choice now carries across the whole ecosystem.** The marketing site and
+  the console stored their preference under `backstop-theme` while the documentation
+  runtime hardcoded `blume-theme`, so a visitor who picked dark on the landing page got
+  a light docs page. All three surfaces now read and write `blume-theme`; the inline
+  init script migrates a legacy `backstop-theme` value once. `system` still follows the
+  device and removes the key.
+- **Contrast fixes.** Text on the console's first-run accent wash now uses a dedicated
+  `--text-on-accent` token (5.43:1 light, 6.08:1 dark). The `/security` scene's sealed
+  gateway and egress labels keep their "off" treatment without dropping below 4.5:1.
+- **Audit.** 52 routes across six widths show no horizontal overflow; axe-core over both
+  schemes leaves only the decorative `aria-hidden` footer wordmark (WCAG 1.4.3 incidental
+  text); the 33-assertion interaction suite passes.
+
 ### Live console transport and runtime CORS
 
 - **The console can attach to a running Backstop.** `src/data/live.ts` polls the

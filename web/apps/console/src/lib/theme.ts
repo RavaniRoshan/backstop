@@ -1,7 +1,7 @@
 export type ThemeMode = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
-export const THEME_KEY = "backstop-theme";
+export const THEME_KEY = "blume-theme";
 
 export function isThemeMode(value: string | null): value is ThemeMode {
   return value === "system" || value === "light" || value === "dark";

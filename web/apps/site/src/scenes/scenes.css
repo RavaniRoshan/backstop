@@ -1327,7 +1327,7 @@
 
 .pb-gateway[data-open] {
   border-color: var(--line);
-  color: color-mix(in srgb, var(--muted) 55%, transparent);
+  color: color-mix(in srgb, var(--muted) 90%, transparent);
 }
 
 .pb-gateway[data-open] span { text-decoration: line-through; }
@@ -1419,9 +1419,10 @@
   background: var(--surface);
   color: var(--muted);
   font: 10.5px/1.2 var(--font-mono);
-  opacity: .55;
-  transition: opacity .4s ease, border-color .4s ease, color .4s ease;
+  transition: border-color .4s ease, color .4s ease;
 }
+
+.pb-egress:not([data-on]) svg { opacity: .55; }
 
 .pb-egress[data-on] { opacity: 1; border-color: var(--violet-wash-line); color: var(--violet-deep); }
 

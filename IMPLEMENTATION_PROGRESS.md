@@ -19,6 +19,19 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 
 Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
+## Final craft audit — 2026-12-02
+
+- **One theme across every surface.** Site, docs and console now share
+  `blume-theme`; the init script migrates a legacy `backstop-theme` once.
+  Marketing → docs → console continuity verified with Playwright in both
+  directions, and system mode follows `prefers-color-scheme` on all surfaces.
+- **Contrast.** Console first-run copy uses a new `--text-on-accent` token
+  (5.43:1 light, 6.08:1 dark); `/security` sealed gateway and egress labels no
+  longer dim below 4.5:1. axe-core now reports only the decorative
+  `aria-hidden` footer wordmark.
+- **Audit.** 52 routes × six widths with no horizontal overflow; 33/33
+  interaction assertions pass after updating the probe to the shared theme key.
+
 ## What shipped
 
 - **`web/apps/site`** — Astro 7 marketing and Blume 2 docs. Static pages for `/`,
