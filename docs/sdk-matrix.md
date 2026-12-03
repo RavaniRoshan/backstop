@@ -7,8 +7,8 @@ whichever the wrapped client itself uses. This table shows tested combinations.
 
 | Provider | SDK range | Python | httpx family | Status |
 |---|---|---|---|---|
-| OpenAI | `>=2.37,<4` | 3.10–3.12 | `httpx` below openai 3.0, `httpx2` from 3.0 | ✅ Supported |
-| Anthropic | `>=0.98,<2` | 3.10–3.12 | `httpx` below anthropic 1.0, `httpx2` from 1.0 | ✅ Supported |
+| OpenAI | `>=2.37,<4` | 3.10–3.13 | `httpx` below openai 3.0, `httpx2` from 3.0 | ✅ Supported |
+| Anthropic | `>=0.98,<2` | 3.10–3.13 | `httpx` below anthropic 1.0, `httpx2` from 1.0 | ✅ Supported |
 
 The range is the *tested* range, not a claim that every version inside it is
 exercised. Read [What CI actually proves](#what-ci-actually-proves) before
@@ -16,34 +16,39 @@ citing this table as evidence.
 
 ## What CI actually proves
 
-`.github/workflows/ci.yml` is a single `test` job on **ubuntu-latest** only.
-The matrix is:
+`.github/workflows/ci.yml` is several jobs, all on **ubuntu-latest**:
 
-- **Python:** `3.10`, `3.11`, `3.12`
-- **OpenAI:** `2.37.0`, `3.14.0`
-- **Anthropic:** `0.99.0`, `1.6.0`
-- plus one `include` row: Python `3.12` with `openai` at `latest` and
-  `anthropic` at `0.99.0`
-
-That is 12 full combinations plus 1 cross-check. The install step is
-`pip install -e ".[test,metrics,anthropic]"`, and the two steps that follow are
-`pytest` and `python -m backstop benchmark`.
+- **`test`** — the matrix. **Python:** `3.10`, `3.11`, `3.12`, `3.13`.
+  **OpenAI:** `2.37.0`, `3.14.0`. **Anthropic:** `0.99.0`, `1.6.0`, plus one
+  `include` row at Python `3.12` with `openai` at `latest` and `anthropic` at
+  `0.99.0`. That is 16 full combinations plus 1 cross-check. It runs ruff,
+  pytest, the keyless examples, the offline proofs, `backstop verify --strict`
+  and the benchmark smoke test.
+- **`coverage`** — the whole suite once with `--cov-fail-under=80`, then the
+  timing-sensitive (`perf`) tests uninstrumented.
+- **`extras`** — installs
+  `.[test,metrics,anthropic,redis,otel,fastapi,tokenizers]` and runs the whole
+  suite, so the optional-extra import paths execute in CI.
+- **`ts-backstop`** — the TypeScript package: lockfile identity, typecheck,
+  build and `npm test`.
+- **`typecheck`** — mypy over `src/backstop`. It runs with `|| true`, so it
+  reports without gating.
+- **`security`** — `pip-audit` and `npm audit --audit-level=high`.
+- **`site`** — the `web/` pnpm workspace: typecheck, demo build, route and
+  link verification, and the demo/live fixture split.
+- **`wheel`** — builds the wheel, installs it into an empty virtual
+  environment, and runs `backstop verify --strict` from outside the checkout,
+  asserting the imported module resolves inside the environment.
 
 What that does **not** cover — do not read these as verified:
 
 | Not covered | Consequence |
 |---|---|
 | Any OS other than `ubuntu-latest` | No macOS or Windows signal at all |
-| The `redis`, `otel`, `fastapi`, `tokenizers` extras | Those code paths get no CI execution |
-| The TypeScript package in `ts/backstop/` | `npm test` never runs in CI |
-| Lint or typecheck | No ruff, mypy, or pyright step exists |
-| A coverage threshold | `pytest-cov` is available; no `--cov-fail-under` is configured |
+| mypy failures | The step runs but cannot fail the build |
+| A live Redis server | The `redis` extra is installed, but no test talks to a server, so the shared-budget Lua is not exercised anywhere |
 | `openai`/`anthropic` `latest` beyond the one cross-check row | Only that single row tracks `latest` |
 | Performance | The benchmark step has no threshold — see [docs/benchmarks.md](benchmarks.md) |
-
-Because `fastapi` is not installed, the `backstop serve` gateway is never
-exercised by CI. Because `redis` is not installed, the shared-budget path is
-never exercised by CI either.
 
 ## Version guard
 

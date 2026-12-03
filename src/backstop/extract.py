@@ -139,7 +139,9 @@ def _estimate_anthropic_split(
             if isinstance(block, dict) and block.get("type") == "text":
                 prompt_chars += len(block.get("text", ""))
 
-    output_tokens = body.get("max_tokens", config.default_max_output_tokens)
+    # The same field set strict admission accepts, so a request cannot pass
+    # a strict check on a declared limit the estimate then ignores.
+    output_tokens = _configured_output_tokens(body, config)
 
     prompt_tokens = int(prompt_chars / config.chars_per_token)
     body_floor = int(len(raw) / config.chars_per_token)
@@ -504,14 +506,26 @@ def _prompt_chars(value: Any) -> int:
     return len(str(value))
 
 
-def _configured_output_tokens(body: Any, config: BackstopConfig) -> int:
+def declared_output_tokens(body: Any) -> int | None:
+    """The output cap the request itself declares, or ``None``.
+
+    This is the field a *strict* dollar policy requires: the admission
+    estimate is an upper bound only when the provider is told how many
+    output tokens it may generate. ``None`` means the request did not say,
+    which is a different answer from zero (a request that asked for none).
+    """
     if not isinstance(body, Mapping):
-        return config.default_max_output_tokens
+        return None
     for key in ("max_output_tokens", "max_tokens", "max_completion_tokens"):
         value = body.get(key)
         if isinstance(value, int) and value >= 0:
             return value
-    return config.default_max_output_tokens
+    return None
+
+
+def _configured_output_tokens(body: Any, config: BackstopConfig) -> int:
+    declared = declared_output_tokens(body)
+    return config.default_max_output_tokens if declared is None else declared
 
 
 def count_tokens(text: str, model: str = "gpt-4o") -> int:

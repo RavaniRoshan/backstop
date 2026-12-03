@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "backstop-ai"
 dynamic = ["version"]
-description = "In-process OpenAI SDK backpressure, budgets, retries, circuit breaking, and metrics."
+description = "In-process budget, backpressure, retry and circuit-breaking guardrails for the OpenAI and Anthropic Python SDKs."
 readme = "README.md"
 requires-python = ">=3.10"
 # PEP 639's form. The old `license = { text = "MIT" }` is a *declaration* that

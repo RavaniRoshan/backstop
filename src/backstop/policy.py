@@ -40,8 +40,9 @@ from .exceptions import (
     GuardrailViolationError,
     PriceUnavailableError,
     RateLimitError,
+    UnboundedRequestError,
 )
-from .extract import RequestMetadata
+from .extract import RequestMetadata, declared_output_tokens
 from .ledger import get_ledger
 from .metrics import get_metrics
 from .pricing_catalog import LEDGER_CONTEXT, MONEY_PLACES, downgrade_target
@@ -210,6 +211,32 @@ class Policy:
             "through and record them as unpriced.",
             model=model,
             catalog_path=self.state.config.price_catalog_path,
+        )
+
+    def require_bounded_cost(self, meta: RequestMetadata, body: Any) -> None:
+        """Refuse, before dispatch, a request whose dollar cost has no bound.
+
+        Under ``budget_usd_strict`` the admission estimate has to be an upper
+        bound, not a guess. It is one only when the request declares its own
+        output cap: otherwise the provider may generate up to the model's
+        maximum, and the money the ceiling withheld is a number nobody
+        promised.
+
+        :raises UnboundedRequestError: when no output cap is declared.
+        """
+        if not self.state.config.budget_usd_strict:
+            return
+        if declared_output_tokens(body) is not None:
+            return
+        model = body.get("model") if isinstance(body, dict) else None
+        model_name = model if isinstance(model, str) else None
+        self.audit("deny", "unbounded_output", meta, model=model_name)
+        raise UnboundedRequestError(
+            "budget_usd_strict is on and this request for "
+            f"{model_name or 'an unnamed model'} declares no output limit, so "
+            "its cost cannot be bounded before dispatch. Set "
+            "max_tokens/max_output_tokens on the request, or turn "
+            "budget_usd_strict off to admit on the estimate."
         )
 
     def try_downgrade(self, request: httpx.Request, body: dict) -> bool:

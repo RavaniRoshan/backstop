@@ -890,6 +890,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verify.add_argument("--timeout", type=float, default=30.0, help="per-check timeout for live probes")
 
+    incident = subparsers.add_parser(
+        "incident",
+        help="render a budget incident report for a pull request or incident review",
+    )
+    incident.add_argument(
+        "--fixture",
+        action="store_true",
+        help="render the deterministic built-in scenario (the only source today)",
+    )
+    incident.add_argument(
+        "--json", action="store_true", help="emit the versioned JSON object instead of Markdown"
+    )
+
     demo = subparsers.add_parser(
         "demo", help="run a side-by-side comparison of an unprotected vs wrapped runaway loop"
     )
@@ -1175,6 +1188,21 @@ def main(argv: list[str] | None = None) -> int:
             base_url=args.base_url,
             api_key_env=args.api_key_env,
         )
+
+    if args.command == "incident":
+        from .incident import fixture_report
+
+        if not args.fixture:
+            # A real run needs a collector that does not exist yet. Printing
+            # the fixture in its place would attach "observed workload" to
+            # numbers nobody observed.
+            parser.error(
+                "incident needs --fixture: only the deterministic built-in "
+                "scenario can be rendered today, and it is labelled a fixture"
+            )
+        report = fixture_report()
+        print(json.dumps(report.to_dict(), indent=2) if args.json else report.to_markdown())
+        return 0
 
     if args.command == "demo":
         from .demo import run_demo

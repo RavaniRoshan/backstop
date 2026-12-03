@@ -184,7 +184,7 @@ Update the document that owns the thing you changed:
 | `DEPENDENCY_DECISIONS.md` | Adopted and rejected libraries, with reasons |
 | `LICENSE_AUDIT.md` | Licence status of every bundled asset/library |
 | `TEST_REPORT.md` | What was run, what passed, with commands |
-| `KNOWN_LIMITATIONS.md` | Honest gaps. It currently reads "No known limitations"; keep it that way unless a genuine, unfixed gap exists. Read-only dashboard, labelled simulations, static output and omitted routes are contracts, not limitations. |
+| `KNOWN_LIMITATIONS.md` | Honest gaps. It lists each genuine, unfixed gap with an owner and the first release expected to close it; a closed gap is removed and covered by a test. Do not write "No known limitations" while a gap exists. Deliberate contracts and verification scope live below that list, and are contracts, not limitations. |
 
 A user-visible or architectural change is not finished until its document is
 current.

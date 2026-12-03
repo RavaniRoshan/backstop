@@ -22,14 +22,29 @@ crash, and does not blame the user.
 from __future__ import annotations
 
 import gc
+import os
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 
 import pytest
 
 from backstop.cli import main
 from backstop.telemetry import get_registry
+
+#: The child interpreter inherits this process's environment but not pytest's
+#: ``pythonpath`` setting, so a source checkout has to name itself. An
+#: editable install makes this redundant, not wrong.
+_CHILD_ENV = {
+    **os.environ,
+    "PYTHONPATH": os.pathsep.join(
+        filter(
+            None,
+            [str(Path(__file__).resolve().parents[1] / "src"), os.environ.get("PYTHONPATH")],
+        )
+    ),
+}
 
 # Blocks `import httpx2` for the whole child interpreter, before backstop loads.
 _BLOCK_HTTPX2 = textwrap.dedent(
@@ -112,6 +127,7 @@ def test_doctor_survives_a_missing_httpx2():
         capture_output=True,
         text=True,
         timeout=120,
+        env=_CHILD_ENV,
     )
     out = r.stdout + r.stderr
     assert "Traceback" not in out, out

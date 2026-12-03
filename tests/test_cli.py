@@ -37,6 +37,19 @@ def test_cli_verify_strict(capsys):
     assert code == 0
 
 
+def test_cli_verify_refuses_conflicting_network_flags(capsys):
+    """``--live`` and ``--offline`` are opposites, and must fail before any I/O.
+
+    An operator who asked for no network must never get a request because the
+    other flag silently won. argparse owns the conflict, so the failure is a
+    usage error (exit 2) and nothing is attempted.
+    """
+    with pytest.raises(SystemExit) as exc:
+        main(["verify", "--live", "--offline"])
+    assert exc.value.code == 2
+    assert "not allowed with" in capsys.readouterr().err
+
+
 def test_cli_verify_json(capsys):
     code = main(["verify", "--json"])
     assert code == 0
@@ -1044,3 +1057,33 @@ def test_cli_audit_fails_on_a_missing_log(capsys, tmp_path):
     code = main(["audit", "--path", str(tmp_path / "nope.jsonl")])
     assert code == 1
     assert "cannot read audit log" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------
+# incident
+# ---------------------------------------------------------------------------
+
+
+def test_cli_incident_fixture_renders_markdown(capsys):
+    assert main(["incident", "--fixture"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("# Budget incident report")
+    assert "local-sdk-fixture" in out
+    assert "run-1/request-3" in out
+    assert "Sibling: healthy" in out
+
+
+def test_cli_incident_fixture_renders_versioned_json(capsys):
+    assert main(["incident", "--fixture", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["schema"] == "backstop.incident/v1"
+    assert data["source"]["kind"] == "local-sdk-fixture"
+    assert data["completeness"]["denied"] == 1
+
+
+def test_cli_incident_requires_a_source(capsys):
+    """No collector exists yet, and a fixture must not stand in for a real run."""
+    with pytest.raises(SystemExit) as exc:
+        main(["incident"])
+    assert exc.value.code == 2
+    assert "needs --fixture" in capsys.readouterr().err

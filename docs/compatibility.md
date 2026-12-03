@@ -18,6 +18,7 @@
 | 3.10 | Tested in CI |
 | 3.11 | Tested in CI |
 | 3.12 | Tested in CI |
+| 3.13 | Tested in CI |
 
 ## Providers
 
@@ -34,11 +35,13 @@ latest against `anthropic` 0.99.0), not across the full matrix. Anthropic
 header note come from `tests/test_guardrail_visibility.py` on a developer
 machine, not from the CI matrix. Treat "1.5.0 verified" as a local observation.
 
-CI runs on **ubuntu-latest only**, and installs
-`pip install -e ".[test,metrics,anthropic]"` — so the `redis`, `otel`,
-`fastapi` and `tokenizers` extras get no CI execution, and neither does the
-TypeScript package. See [docs/sdk-matrix.md](sdk-matrix.md#what-ci-actually-proves)
-for the full list of what the matrix does and does not cover.
+CI runs on **ubuntu-latest only**. The Python jobs install
+`pip install -e ".[test,metrics,anthropic]"`; a separate `extras` job installs
+`.[test,metrics,anthropic,redis,otel,fastapi,tokenizers]` and runs the whole
+suite against them, and the `ts-backstop` job runs the TypeScript package's
+typecheck, build and `npm test`. No other OS is exercised. See
+[docs/sdk-matrix.md](sdk-matrix.md#what-ci-actually-proves) for the full list
+of what CI does and does not cover.
 
 Unsupported: SDKs below the floors (`openai<2.37`, `anthropic<0.98`) — their
 request loop catches every transport exception, including Backstop's
@@ -53,6 +56,39 @@ the `proxies` kwarg. Also unsupported: future majors at/above the ceilings
 `backstop verify --live` before relying on an untested version, and read
 [the `doctor` caveats](sdk-matrix.md#checking-your-environment) before
 trusting a `doctor` exit code.
+
+## Dollar admission: estimate vs strict
+
+A dollar ceiling (`budget_usd`) admits a request on an **estimate** of its
+cost: the estimated input and output tokens, priced at their own rates. That
+estimate is an upper bound only when the request declares its own output
+limit — `max_tokens`, `max_output_tokens` or `max_completion_tokens`. Without
+one, the provider may generate far more than the reservation withheld, and the
+ceiling is an estimate wearing a ceiling's name.
+
+Actual cost can differ in either direction. Recorded spend is **not** clamped
+to the ceiling, so an overrun stays visible; `remaining` is what clamps at
+zero. A request that is denied never dispatches, and its hold is released.
+
+`budget_usd_strict=True` makes the difference enforceable. It refuses, before
+dispatch and with `UnboundedRequestError`, any request under a dollar ceiling
+that declares no output limit, and any model the price catalog cannot price
+(`PriceUnavailableError`). It requires `budget_usd`. The default is `False`,
+which keeps estimate-based admission.
+
+Scopes, and where their state lives:
+
+| Scope | Unit | State |
+| --- | --- | --- |
+| Agent / run | tokens | local |
+| Tenant | tokens and dollars | local |
+| Parent / child | tokens, most-restrictive-wins | local |
+| Shared backend | tokens and dollars | shared (Redis) |
+
+Shadow mode observes the same decisions without blocking them, so a shadowed
+run can exceed the ceiling — that is what it is for. The machine-readable form
+of all of this is `src/backstop/capabilities.py`; `tests/test_capability_contract.py`
+fails when it disagrees with `.github/workflows/ci.yml`.
 
 ## Optional Extras
 
@@ -92,10 +128,10 @@ trusting a `doctor` exit code.
 | Hosted control plane | Planned |
 
 "Supported" in this table means the feature ships and is documented. It does
-**not** mean CI exercises it. The four rows marked Optional depend on extras
-that `.github/workflows/ci.yml` does not install, so the distributed-budget,
-OpenTelemetry, gateway and tiktoken paths have no automated coverage today.
-The `pyyaml` wedge dependency *is* installed by CI.
+**not** mean CI exercises it. The `extras` job installs `redis`, `otel`,
+`fastapi` and `tokenizers`, so those code paths are imported and the suite runs
+against them; the distributed-budget path still needs a live Redis server,
+which CI does not provision, and the gateway is never started end to end.
 
 ## TypeScript package
 

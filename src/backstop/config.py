@@ -226,6 +226,21 @@ class BackstopConfig:
     #: choice is the deployment's, and it is a choice with a name, because
     #: "it silently did not enforce" is not one.
     budget_usd_unpriced_policy: str = "deny"
+    #: Refuse work whose dollar cost cannot be bounded, before it dispatches.
+    #:
+    #: A dollar ceiling admits a request on an *estimate* of its cost. That
+    #: estimate is an upper bound only when the request declares its own
+    #: output limit (``max_tokens`` / ``max_output_tokens``): without one,
+    #: the provider may generate far more than the estimate reserved, and
+    #: the "ceiling" is a guess with a ceiling's name.
+    #:
+    #: ``False`` (the default) keeps the estimate-based admission, which is
+    #: what most deployments want. ``True`` refuses pre-dispatch, with
+    #: :class:`~backstop.exceptions.UnboundedRequestError`, any request
+    #: under a dollar ceiling that declares no output limit, and any model
+    #: the price catalog cannot price. It requires ``budget_usd``: strict
+    #: admission about a ceiling that does not exist is meaningless.
+    budget_usd_strict: bool = False
 
     # --- Price catalog (Ledger Foundation) ---
     # A JSON file of negotiated rates, layered over the bundled list prices by
@@ -374,6 +389,12 @@ class BackstopConfig:
             raise ValueError(
                 "budget_usd_unpriced_policy must be 'deny' or 'allow', got "
                 f"{self.budget_usd_unpriced_policy!r}"
+            )
+        if self.budget_usd_strict and self.budget_usd is None:
+            raise ValueError(
+                "budget_usd_strict requires budget_usd: strict admission is a "
+                "guarantee about a dollar ceiling, and there is no ceiling to "
+                "guarantee anything about."
             )
         if not isinstance(self.detection_enabled, bool):
             raise TypeError(

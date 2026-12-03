@@ -207,30 +207,71 @@ jobs:
     # The marketing site and the documentation site. Both are built from the
     # repository's own `docs/`, so a broken link in a doc is a broken link on
     # the site -- and the build catches it.
-    name: site build
+    #
+    # This job used to build `site/`, which no longer exists: the workspace
+    # moved to `web/` and switched from npm to pnpm, and the job kept naming
+    # the old lockfile. It now runs the same gates AGENTS.md documents.
+    name: web build
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: site
+        working-directory: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - name: Install
-        run: npm ci
-      - name: Build
-        run: npm run build
-      - name: Check the internal links
-        run: npm run check:links
+      - name: Install pnpm
+        # The version `web/package.json` pins in `packageManager`. Installing
+        # it here rather than through a new action keeps every action in this
+        # file on a commit SHA.
+        run: npm install --global pnpm@10.15.0
+      - name: Install the workspace
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck
+      - name: Build the demo output
+        run: pnpm build
+      - name: Verify routes and internal links
+        run: pnpm verify
+      - name: Verify the demo/live split
+        run: pnpm verify:workspace
+
+  wheel:
+    # The artefact a buyer installs, not the checkout a maintainer tests.
+    # `build` produced a wheel but never installed it: every test had run
+    # against `src/`. This job installs the wheel into an empty environment
+    # and runs the headline keyless proof there, so a release cannot be green
+    # while the installed package is broken.
+    name: built wheel first run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build --wheel
+      - name: Install it into a fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/venv/bin/python" -m pip install dist/*.whl
+      - name: Prove it is the installed package, and that it works
+        # Run from outside the checkout: if the repository could satisfy the
+        # import, the proof would say nothing about the wheel.
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -c "import backstop; assert 'site-packages' in backstop.__file__, backstop.__file__; print(backstop.__version__, backstop.__file__)"
+          "$RUNNER_TEMP/venv/bin/python" -m backstop verify --strict
 
   build:
     # Both gates. The Python matrix covers the package that reaches PyPI, and
     # ts-backstop covers the npm package -- this release bumps that version too,
     # so a release should not go out green-on-Python with a broken npm build.
-    needs: [test, coverage, extras, typecheck, security, ts-backstop, site]
+    needs: [test, coverage, extras, typecheck, security, ts-backstop, site, wheel]
     runs-on: ubuntu-latest
     permissions:
       contents: write

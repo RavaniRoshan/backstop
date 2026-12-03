@@ -11,6 +11,55 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Budget incident report
+
+- **`backstop incident --fixture`** renders a budget incident report as Markdown
+  or `--json` from one versioned object (`backstop.incident/v1`), so the two
+  renderings cannot disagree. It names the stopped run, the scope that denied
+  it, the allowance remaining before the decision, whether the request was seen
+  to dispatch, the money held versus measured, how complete the record is, and
+  whether a sibling kept running — `unknown` when that was not observed.
+- The export is safe structurally: the schema has no field for prompts,
+  responses, headers, URLs or free labels, so traffic content cannot leak
+  through it, and free text is masked on the way out.
+- Only the fixture can be rendered today; a real collector does not exist, and
+  the command refuses rather than labelling fixture numbers as an observed
+  workload.
+
+### Money correctness
+
+- **A completed dollar reservation gives back its hold.** Settlement released the
+  *measured charge* from the reservation instead of the *hold* it replaced, so a
+  request estimated at $0.20 that cost $0.05 left $0.15 reserved forever. The
+  backend now receives both figures, settles the hold, and records the charge
+  separately — in the in-memory backend, the Redis commit script, and both async
+  twins. A zero-cost completion still releases its hold.
+- **Recorded spend is no longer clamped to the ceiling.** `spent_usd` is a
+  measurement: an overrun now stays visible, and `remaining_usd` is what clamps
+  at zero.
+- **`budget_usd_strict` (default `False`)** refuses, before dispatch, any request
+  under a dollar ceiling whose cost cannot be bounded (no declared
+  `max_tokens`/`max_output_tokens`/`max_completion_tokens`) and any model the
+  price catalog cannot price, with `UnboundedRequestError` /
+  `PriceUnavailableError`.
+- **The enforcement contract is data.** `backstop.capabilities` states the
+  admitted routes, what bounds them, the enforced scopes and the tested ranges;
+  `tests/test_capability_contract.py` fails when it disagrees with
+  `.github/workflows/ci.yml`.
+
+### Release checks
+
+- **CI builds the real web workspace.** The `site` job still built `site/`, a
+  directory that no longer exists; it now installs `web/` with pnpm and runs the
+  documented typecheck, build, route-verification and demo/live-split gates.
+- **The asset test follows the site.** `tests/test_site_assets.py` scanned the
+  retired `site/assets/logos` convention; it now resolves every root-relative
+  asset referenced from `web/apps/site/src` against `public/`, and still fails on
+  a missing one.
+- **Subprocess tests run from a checkout.** `test_doctor` and
+  `test_pricing_catalog` spawned a bare interpreter that could not import the
+  package without an editable install; they now pass the source tree through.
+
 ### Launch readiness pass
 
 - **Vercel Web Analytics is wired into the marketing shell.** A dependency-free

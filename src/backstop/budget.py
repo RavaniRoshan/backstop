@@ -137,12 +137,20 @@ class Budget:
             if success and actual_usd is None
             else max(Decimal("0.000000"), actual_usd or Decimal("0.000000"))
         )
-        if usd_charge == 0:
+        if usd_charge == 0 and not reservation.usd:
             # The one-argument form, so a backend written before dollar
             # ceilings existed keeps working.
             self.backend.commit(reservation.tokens, charge)
         else:
-            self.backend.commit_with_usd(reservation.tokens, charge, usd_charge)
+            # The hold and the charge are separate facts. Settling them
+            # together is what keeps an estimate that overshot its actual
+            # cost from leaving the difference reserved forever.
+            self.backend.commit_with_usd(
+                reservation.tokens,
+                charge,
+                usd_charge,
+                reserved_usd=reservation.usd,
+            )
 
     async def areconcile(
         self,
@@ -160,9 +168,14 @@ class Budget:
             if success and actual_usd is None
             else max(Decimal("0.000000"), actual_usd or Decimal("0.000000"))
         )
-        if usd_charge == 0:
+        if usd_charge == 0 and not reservation.usd:
             # The one-argument form, so a backend written before dollar
             # ceilings existed keeps working.
             await self.backend.acommit(reservation.tokens, charge)
         else:
-            await self.backend.acommit(reservation.tokens, charge, usd_charge)
+            await self.backend.acommit(
+                reservation.tokens,
+                charge,
+                usd_charge,
+                reserved_usd=reservation.usd,
+            )

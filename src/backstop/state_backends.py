@@ -123,9 +123,25 @@ class BudgetBackend(ABC):
         )
 
     def commit_with_usd(
-        self, reserved: int, charge: int, usd_charge: Decimal
+        self,
+        reserved: int,
+        charge: int,
+        usd_charge: Decimal,
+        *,
+        reserved_usd: Decimal | None = None,
     ) -> None:
-        """Settle a reservation on both ceilings."""
+        """Settle a reservation on both ceilings.
+
+        ``reserved_usd`` is the dollar hold this request took out when it was
+        admitted. It is settled separately from ``usd_charge``, the measured
+        cost: releasing the charge instead of the hold would strand the
+        difference between them as a reservation no request is holding.
+
+        It is keyword-only and optional so a backend written against the
+        three-argument form keeps being called. Such a backend cannot settle
+        a dollar hold correctly; ``None`` therefore keeps the old
+        release-the-charge behaviour for it rather than guessing a hold.
+        """
         self.commit(reserved, charge)
 
     async def areserve(self, tokens: int, usd: Decimal = Decimal("0")) -> bool:
@@ -134,12 +150,25 @@ class BudgetBackend(ABC):
         return await asyncio.to_thread(self.reserve_with_usd, tokens, usd)
 
     async def acommit(
-        self, reserved: int, charge: int, usd_charge: Decimal = Decimal("0")
+        self,
+        reserved: int,
+        charge: int,
+        usd_charge: Decimal = Decimal("0"),
+        *,
+        reserved_usd: Decimal | None = None,
     ) -> None:
-        if usd_charge == 0:
+        # A zero-cost completion still has a hold to give back, so the
+        # one-argument path is only safe when there is no dollar hold either.
+        if usd_charge == 0 and not reserved_usd:
             await asyncio.to_thread(self.commit, reserved, charge)
         else:
-            await asyncio.to_thread(self.commit_with_usd, reserved, charge, usd_charge)
+            await asyncio.to_thread(
+                self.commit_with_usd,
+                reserved,
+                charge,
+                usd_charge,
+                reserved_usd=reserved_usd,
+            )
 
 
 class InMemoryBudgetBackend(BudgetBackend):
@@ -240,27 +269,44 @@ class InMemoryBudgetBackend(BudgetBackend):
                 self._spent = min(self._total, self._spent + charge)
 
     def commit_with_usd(
-        self, reserved: int, charge: int, usd_charge: Decimal
+        self,
+        reserved: int,
+        charge: int,
+        usd_charge: Decimal,
+        *,
+        reserved_usd: Decimal | None = None,
     ) -> None:
+        # The hold, not the charge: a request estimated at $0.20 that cost
+        # $0.05 must give back $0.20 of reservation, or $0.15 stays held by
+        # a request that already finished. ``None`` is the legacy
+        # three-argument call, which has no hold to release.
+        hold = usd_charge if reserved_usd is None else reserved_usd
         with self._lock:
             if self._total is not None:
                 self._reserved = max(0, self._reserved - reserved)
                 self._spent = min(self._total, self._spent + charge)
-            self._reserved_usd = max(Decimal("0"), self._reserved_usd - usd_charge)
-            if self._total_usd is not None:
-                self._spent_usd = min(self._total_usd, self._spent_usd + usd_charge)
-            else:
-                self._spent_usd += usd_charge
+            self._reserved_usd = max(Decimal("0"), self._reserved_usd - hold)
+            # Recorded spend is a measurement, so it is not clamped to the
+            # ceiling. A request that overruns must show the overrun;
+            # ``remaining_usd`` is what clamps at zero.
+            self._spent_usd += usd_charge
 
     async def acommit(
-        self, reserved: int, charge: int, usd_charge: Decimal = Decimal("0")
+        self,
+        reserved: int,
+        charge: int,
+        usd_charge: Decimal = Decimal("0"),
+        *,
+        reserved_usd: Decimal | None = None,
     ) -> None:
         # This backend is pure in-memory state, so there is no I/O to move off
         # the event loop. The base class's to_thread hop would be pure overhead.
-        if usd_charge == 0:
+        if usd_charge == 0 and not reserved_usd:
             self.commit(reserved, charge)
         else:
-            self.commit_with_usd(reserved, charge, usd_charge)
+            self.commit_with_usd(
+                reserved, charge, usd_charge, reserved_usd=reserved_usd
+            )
 
 
 #: The reserve script. Two ceilings are checked atomically: the token one
@@ -301,9 +347,15 @@ if total ~= nil then
   redis.call('HINCRBY', KEYS[1], 'reserved', -release)
 end
 local usd_charge = tonumber(ARGV[3]) or 0
-if usd_charge > 0 then
+-- ARGV[4] is the dollar hold this request took out. It is settled here and
+-- the measured charge is recorded below, separately: releasing the charge
+-- instead of the hold would leave the difference held by a finished request.
+-- A three-argument caller has no hold to give, so it keeps the old rule.
+local hold = tonumber(ARGV[4])
+if hold == nil then hold = usd_charge end
+if hold > 0 then
   local reserved_usd = tonumber(redis.call('HGET', KEYS[1], 'reserved_usd')) or 0
-  local release_usd = math.min(reserved_usd, usd_charge)
+  local release_usd = math.min(reserved_usd, hold)
   redis.call('HINCRBY', KEYS[1], 'reserved_usd', -release_usd)
 end
 local charge = tonumber(ARGV[2])
@@ -314,11 +366,10 @@ if charge > 0 and total ~= nil then
   redis.call('HSET', KEYS[1], 'spent', new_spent)
 end
 if usd_charge > 0 then
+  -- Recorded spend is a measurement, so it is not clamped to the ceiling:
+  -- an overrun must be visible and ``remaining`` is what clamps at zero.
   local spent_usd = tonumber(redis.call('HGET', KEYS[1], 'spent_usd')) or 0
-  local total_usd = tonumber(redis.call('HGET', KEYS[1], 'total_usd'))
-  local new_spent_usd = spent_usd + usd_charge
-  if total_usd and new_spent_usd > total_usd then new_spent_usd = total_usd end
-  redis.call('HSET', KEYS[1], 'spent_usd', new_spent_usd)
+  redis.call('HSET', KEYS[1], 'spent_usd', spent_usd + usd_charge)
 end
 return 1
 """
@@ -428,8 +479,14 @@ class RedisBudgetBackend(BudgetBackend):
         self.commit_with_usd(reserved, charge, Decimal("0"))
 
     def commit_with_usd(
-        self, reserved: int, charge: int, usd_charge: Decimal
+        self,
+        reserved: int,
+        charge: int,
+        usd_charge: Decimal,
+        *,
+        reserved_usd: Decimal | None = None,
     ) -> None:
+        hold = usd_charge if reserved_usd is None else reserved_usd
         self._client.evalsha(
             self._commit_sha,
             1,
@@ -437,6 +494,7 @@ class RedisBudgetBackend(BudgetBackend):
             int(reserved),
             int(charge),
             to_micro_dollars(usd_charge),
+            to_micro_dollars(hold),
         )
 
 

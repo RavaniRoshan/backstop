@@ -121,6 +121,7 @@ Every command, and what it is for. All of them except `real-openai` and
 **Prove it**
 
 - `backstop verify` — proves enforcement offline with 8 checks; `--live` adds a `GET /models` auth probe
+- `backstop incident --fixture` — a versioned budget incident report (JSON or Markdown) naming the stopped run, why, and whether a sibling kept running
 - `backstop demo` — side-by-side runaway loop (unprotected vs wrapped)
 - `backstop doctor` — SDK versions and wrap path; see the caveats above
 - `backstop benchmark` — overhead measurement; latencies are wall-clock, and the `error-storm` / `budget-hit` scenario counts depend on retry backoff and circuit cooldown, so only `burst` and `steady-state` reproduce exactly

@@ -18,6 +18,7 @@ import sys
 import textwrap
 from dataclasses import FrozenInstanceError
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -33,6 +34,17 @@ from backstop.pricing_catalog import (
     compute_cost,
     model_candidates,
 )
+
+#: The child interpreter inherits this process's environment but not pytest's
+#: ``pythonpath`` setting, so a source checkout has to name itself. An
+#: editable install makes this redundant, not wrong.
+_SRC = str(Path(__file__).resolve().parents[1] / "src")
+_CHILD_ENV = {
+    **os.environ,
+    "PYTHONPATH": os.pathsep.join(
+        filter(None, [_SRC, os.environ.get("PYTHONPATH")])
+    ),
+}
 
 
 def make_event(**overrides) -> SpendEvent:
@@ -288,7 +300,12 @@ def test_importing_the_module_opens_no_socket():
         """
     )
     completed = subprocess.run(
-        [sys.executable, "-c", script], capture_output=True, text=True
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        # The child inherits this process's environment but not pytest's
+        # ``pythonpath`` setting, so a source checkout has to name itself.
+        env=_CHILD_ENV,
     )
     assert completed.returncode == 0, completed.stderr
     assert completed.stdout.startswith("ok ")

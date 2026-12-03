@@ -1,12 +1,28 @@
 # Known Limitations
 
-**No known limitations.** Every surface in this repository is implemented, built
-and verified; nothing is stubbed, deferred or knowingly broken.
+**There are known gaps, and they are listed below.** Until this file was
+rewritten it opened with "No known limitations", which was false in a way that
+mattered: the shared Redis budget had no test at all, and the ledger records
+streaming cost as an estimate taken at dispatch. A limitation list that says it
+is empty is worse than no list, because a reader stops looking.
 
-What follows is not a limitation list. It separates deliberate contracts (scope
-the product consciously owns) from verification scope (checks that were and were
-not run), so a future session does not mistake a contract for a bug or a
-contract for a promise to change.
+Each gap names its owner and the first release expected to close it. A gap that
+is closed is removed here and covered by a test, not marked done in prose.
+
+## Known gaps
+
+| Gap | Consequence | Owner | First fix expected |
+| --- | --- | --- | --- |
+| **The shared Redis budget has no automated coverage.** The `redis` extra is installed in CI, but no test talks to a server, and the settlement Lua is exercised nowhere. | A Redis-backed deployment settles money through a code path this repository never runs. Treat the shared claim as unverified until it does. | runtime | The release after a Redis service is available to the test suite |
+| **Streaming cost is an estimate at dispatch.** The spend event is written when the request is sent, priced from the estimated input and output; the stream wrapper reconciles tokens later. | A streamed workload's recorded cost can read lower than its measured usage, and a cancelled stream can leave a partial record. | ledger | When the streaming accounting pass lands (audit item D) |
+| **The statement importer has never been validated against a real invoice.** | Reconciliation and chargeback figures are engineering estimates, not billing. An item priced at zero and an unpriced item are kept distinct, but coverage is not proven against a provider statement. | ledger | After one consented partner statement is reconciled end to end (audit item J) |
+| **`mypy` does not gate CI.** The step runs with `|| true`. | Type errors are reported but cannot fail a build. | CI | When the annotation backlog is small enough to gate on |
+| **No live provider call runs in CI.** | Enforcement-error propagation and pricing are proven against mock transports and the bundled catalog, not against a provider. | runtime | Not planned: a live call in CI would need a funded key and a stable cost |
+
+What follows separates deliberate contracts (scope the product consciously
+owns) from verification scope (checks that were and were not run), so a future
+session does not mistake a contract for a bug or a contract for a promise to
+change.
 
 ## Deliberate contracts
 
@@ -82,5 +98,6 @@ Checks not performed, stated plainly rather than counted as limitations:
 - `docs/dashboard.md` — the runtime's read-only dashboard and its CORS/token
   setup.
 - `AGENTS.md` — the invariants future sessions must keep (no fixtures in live
-  bundles, tokens only, verification gate, this file stays empty).
+  bundles, tokens only, verification gate, this file lists only genuine gaps
+  with an owner and a first fix).
 - `TEST_REPORT.md` — exact commands and results for every pass.

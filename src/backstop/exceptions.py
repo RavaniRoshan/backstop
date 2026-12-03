@@ -93,6 +93,12 @@ class UnsupportedClientError(BackstopError):
     """Raised when Backstop.wrap receives an unsupported client type."""
 
 
+UnboundedRequestError = _provider_subclass(
+    "UnboundedRequestError",
+    "Raised before dispatch when a strict dollar policy cannot bound a request's cost.",
+)
+
+
 class PriceUnavailableError(BackstopError):
     """Raised when a dollar ceiling cannot be enforced for a model.
 

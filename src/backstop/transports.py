@@ -556,6 +556,7 @@ class BackstopTransport:
         circuit = self.state.circuit_for(tenant_id)
 
         usd_estimate = self._dollar_estimate(meta, body, tenant_budget)
+        self._policy.require_bounded_cost(meta, body)
         downgraded = False
         try:
             reservation = self._reserve(tenant_budget, meta.estimated_tokens, usd_estimate)
@@ -1012,6 +1013,7 @@ class AsyncBackstopTransport:
         circuit = self.state.circuit_for(tenant_id)
 
         usd_estimate = self._dollar_estimate(meta, body, tenant_budget)
+        self._policy.require_bounded_cost(meta, body)
         downgraded = False
         try:
             reservation = await self._areserve(

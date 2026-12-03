@@ -464,10 +464,10 @@ under-count on Anthropic's 1-hour TTL — are in [docs/ledger.md](docs/ledger.md
 
 | Provider | SDK range | Python | Status |
 |---|---|---|---|
-| OpenAI | `>=2.37,<4` | 3.10–3.12 | ✅ Supported |
-| Anthropic | `>=0.98,<2` | 3.10–3.12 | ✅ Supported |
+| OpenAI | `>=2.37,<4` | 3.10–3.13 | ✅ Supported |
+| Anthropic | `>=0.98,<2` | 3.10–3.13 | ✅ Supported |
 
-CI runs the full matrix (openai 2.37/3.14 × anthropic 0.99/1.6 × python 3.10/3.11/3.12).
+CI runs the full matrix (openai 2.37/3.14 × anthropic 0.99/1.6 × python 3.10–3.13), plus a separate job that installs the optional extras and runs the suite against them.
 
 Run `backstop doctor` to check your installed versions:
 

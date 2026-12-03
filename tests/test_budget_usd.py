@@ -28,10 +28,12 @@ import httpx
 import pytest
 
 from backstop import BackstopConfig
+from backstop.budget import Budget
 from backstop.exceptions import BudgetExceededError, PriceUnavailableError
 from backstop.ledger import TenantBudget, get_ledger, reset_ledger
 from backstop.state import BackstopState
 from backstop.state_backends import (
+    InMemoryBudgetBackend,
     from_micro_dollars,
     to_micro_dollars,
 )
@@ -330,3 +332,147 @@ def test_the_estimate_prices_the_split_not_a_blend() -> None:
     )
     # 2 input at $2.50/MTok + 1024 output at $10.00/MTok.
     assert policy.estimate_usd(meta, "gpt-4o") == Decimal("0.010245")
+
+
+# ---------------------------------------------------------------------------
+# The hold
+# ---------------------------------------------------------------------------
+#
+# A reservation is a hold, and a hold is not a charge. A request estimated at
+# $0.20 that costs $0.05 has to give back $0.20 of reservation and record
+# $0.05 of spend. Releasing the charge instead of the hold left $0.15 held by
+# a request that had already finished — budget a well-behaved worker lost and
+# could never spend again.
+
+#: A body that declares no output limit, so the estimate reserves the
+#: configured ``default_max_output_tokens`` while the response reports 30.
+NO_MAX_BODY = {
+    "model": "gpt-4o",
+    "messages": [{"role": "user", "content": "hello"}],
+}
+
+
+def test_a_completion_releases_the_hold_not_the_charge() -> None:
+    """$1.00 budget, $0.20 hold, $0.05 cost: $0.95 available, nothing held."""
+    backend = InMemoryBudgetBackend(total=None, total_usd=Decimal("1.000000"))
+    assert backend.reserve_with_usd(0, Decimal("0.200000"))
+    backend.commit_with_usd(
+        0, 0, Decimal("0.050000"), reserved_usd=Decimal("0.200000")
+    )
+    assert backend.spent_usd == Decimal("0.050000")
+    assert backend.reserved_usd == Decimal("0.000000")
+    remaining = backend.total_usd - backend.spent_usd - backend.reserved_usd
+    assert remaining == Decimal("0.950000")
+
+
+def test_interleaved_completions_each_release_their_own_hold() -> None:
+    """Holds settle independently, in whatever order the requests finish."""
+    backend = InMemoryBudgetBackend(total=None, total_usd=Decimal("1.000000"))
+    assert backend.reserve_with_usd(0, Decimal("0.200000"))
+    assert backend.reserve_with_usd(0, Decimal("0.100000"))
+    # The second request settles first, for more than its own hold, and the
+    # first then settles for less. Each must give back exactly what it took.
+    backend.commit_with_usd(
+        0, 0, Decimal("0.150000"), reserved_usd=Decimal("0.100000")
+    )
+    assert backend.reserved_usd == Decimal("0.200000")
+    backend.commit_with_usd(
+        0, 0, Decimal("0.050000"), reserved_usd=Decimal("0.200000")
+    )
+    assert backend.reserved_usd == Decimal("0.000000")
+    assert backend.spent_usd == Decimal("0.200000")
+
+
+def test_a_zero_cost_completion_still_releases_the_hold() -> None:
+    """Zero spend is a measurement, not a missing one, and the hold still returns."""
+    backend = InMemoryBudgetBackend(total=None, total_usd=Decimal("1.000000"))
+    assert backend.reserve_with_usd(0, Decimal("0.200000"))
+    backend.commit_with_usd(
+        0, 0, Decimal("0.000000"), reserved_usd=Decimal("0.200000")
+    )
+    assert backend.reserved_usd == Decimal("0.000000")
+    assert backend.spent_usd == Decimal("0.000000")
+
+
+def test_an_overrun_is_visible_in_recorded_spend() -> None:
+    """A measurement is not clamped to the ceiling it overran.
+
+    Clamping hid the overrun: spend read $0.10 whether the request cost
+    $0.10 or $0.50, so the one number an operator needs was the one number
+    the ledger would not show. ``remaining`` is what clamps, at zero.
+    """
+    budget = Budget(
+        None,
+        backend=InMemoryBudgetBackend(
+            None, total_usd=Decimal("0.100000")
+        ),
+        total_usd=Decimal("0.100000"),
+    )
+    reservation = budget.reserve(0, Decimal("0.050000"))
+    budget.reconcile(reservation, 0, success=True, actual_usd=Decimal("0.300000"))
+    assert budget.spent_usd == Decimal("0.300000")
+    assert budget.reserved_usd == Decimal("0.000000")
+    assert budget.remaining_usd == Decimal("0.000000")
+
+
+def test_a_completed_request_leaves_nothing_reserved_through_the_transport() -> None:
+    """The public path, with a hold that is larger than the measured cost.
+
+    ``NO_MAX_BODY`` declares no output limit, so the estimate reserves 1000
+    configured output tokens while the response reports 30. The difference
+    must come back rather than stay held.
+    """
+    state = BackstopState.create(
+        None,
+        BackstopConfig(
+            budget_usd=Decimal("1.000000"), default_max_output_tokens=1000
+        ),
+    )
+    with _client(state) as client:
+        for _ in range(3):
+            assert (
+                client.post("/v1/chat/completions", json=NO_MAX_BODY).status_code == 200
+            )
+    assert state.budget.spent_usd == Decimal("0.001800")
+    assert state.budget.reserved_usd == Decimal("0.000000")
+    assert state.budget.remaining_usd == Decimal("1.000000") - Decimal("0.001800")
+
+
+def test_a_failed_request_releases_its_hold() -> None:
+    """A request that never completed must not keep its estimate reserved."""
+    def boom(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("provider down", request=request)
+
+    state = BackstopState.create(
+        None,
+        BackstopConfig(
+            budget_usd=Decimal("1.000000"),
+            default_max_output_tokens=1000,
+            retry_max_attempts=1,
+        ),
+    )
+    with _client(state, boom) as client:
+        with pytest.raises(httpx.HTTPError):
+            client.post("/v1/chat/completions", json=NO_MAX_BODY)
+    assert state.budget.reserved_usd == Decimal("0.000000")
+    assert state.budget.spent_usd == Decimal("0.000000")
+
+
+def test_the_async_path_releases_the_hold_too() -> None:
+    state = BackstopState.create(
+        None,
+        BackstopConfig(
+            budget_usd=Decimal("1.000000"), default_max_output_tokens=1000
+        ),
+    )
+
+    async def scenario() -> None:
+        async with _aclient(state) as client:
+            for _ in range(2):
+                assert (
+                    await client.post("/v1/chat/completions", json=NO_MAX_BODY)
+                ).status_code == 200
+
+    asyncio.run(scenario())
+    assert state.budget.spent_usd == Decimal("0.001200")
+    assert state.budget.reserved_usd == Decimal("0.000000")
