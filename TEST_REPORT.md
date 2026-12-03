@@ -3,6 +3,19 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Launch analytics wiring — 2026-12-03
+
+| Check | Result |
+|---|---|
+| `cd web && pnpm -r typecheck` | Done for `@backstop/site` and `@backstop/console` |
+| `cd web && pnpm build` | 36 indexable pages, 16 console entries, composed `web/dist` |
+| `cd web && pnpm verify` | `52 pages`, `35 required routes`, all internal links resolve |
+| `cd web && pnpm verify:workspace` | live `clean: 25 bundles carry no fixture sentinels`; demo `4 sentinel hits across 1 bundle` |
+
+The only source change is the deferred `/_vercel/insights/script.js` tag in
+`web/apps/site/src/layouts/Base.astro`. It is inert until Web Analytics is
+enabled on the Vercel project; no dependency was added.
+
 ## Final craft audit, theme continuity and contrast — 2026-12-02
 
 | Check | Result |

@@ -57,6 +57,7 @@ const themeScript = `(function(){try{var k="blume-theme";var m=localStorage.getI
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={`${siteUrl}/assets/og.jpg`} />
     <script is:inline set:html={themeScript} />
+    <script defer src="/_vercel/insights/script.js"></script>
     <slot name="head" />
   </head>
   <body>

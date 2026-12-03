@@ -13,6 +13,10 @@ All notable changes to Backstop should be documented in this file.
 
 ### Launch readiness pass
 
+- **Vercel Web Analytics is wired into the marketing shell.** A dependency-free
+  script tag on every marketing page lets the launch measure referrals once Web
+  Analytics is enabled on the Vercel project. The docs runtime keeps its own
+  analytics slot.
 - **The repository points at the live deployment.** The README, architecture notes and
   build defaults still named the retired GitHub Pages origin. Source defaults, generated
   Blume catalogs, docs and the repository homepage field now use
