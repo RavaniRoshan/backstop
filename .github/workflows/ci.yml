@@ -228,10 +228,16 @@ jobs:
         run: npm install --global pnpm@10.15.0
       - name: Install the workspace
         run: pnpm install --frozen-lockfile
-      - name: Typecheck
-        run: pnpm -r typecheck
+      # Build before typechecking. The site imports Blume's virtual modules
+      # (`blume:data`, `blume:raw-markdown`, ...), and those type declarations
+      # are produced by the build's content step. A clean checkout has no
+      # `node_modules` cache and no generated types, so typecheck-first —
+      # which works locally once a build has run — fails here with a dozen
+      # "Cannot find module 'blume:*'" errors.
       - name: Build the demo output
         run: pnpm build
+      - name: Typecheck
+        run: pnpm -r typecheck
       - name: Verify routes and internal links
         run: pnpm verify
       - name: Verify the demo/live split

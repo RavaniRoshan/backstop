@@ -195,8 +195,9 @@ Before saying "done" — and always before committing web changes:
 
 ```bash
 cd web
+pnpm install --frozen-lockfile
+pnpm build          # first: the site's `blume:*` modules are generated here
 pnpm -r typecheck
-pnpm build
 pnpm verify
 pnpm verify:workspace
 ```
