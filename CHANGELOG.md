@@ -11,6 +11,26 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### A guarded OpenAI Agents SDK run
+
+- **`backstop.adapters.openai_agents` guards the OpenAI Agents SDK.** The SDK
+  takes an `AsyncOpenAI` client as an argument, so the adapter wraps that client
+  (`wrap_client`) and builds a model on it (`chat_completions_model` or
+  `responses_model`). `run_scope(run_id, tenant=...)` records the run as the
+  ledger's `session` and optionally puts it under that tenant's ceiling. A
+  denied call is denied before dispatch, and `BudgetExceededError` reaches the
+  caller of `Runner.run` unchanged.
+- **Tested offline against `openai-agents` 0.26.2, pinned
+  `>=0.26.2,<0.27`.** `tests/test_openai_agents_adapter.py` counts dispatches at
+  a mock transport, so it proves a denied call never reached the wire; it also
+  proves run attribution, a looping run stopped mid-run, a sibling run
+  continuing, the Responses path, and no attribution leak between overlapping
+  runs. The extra is `backstop-ai[agents]`, and `test` includes it so the matrix
+  runs these tests. A live-provider run remains unverified —
+  `KNOWN_LIMITATIONS.md` records it.
+- `examples/openai_agents_budget.py` is the runnable recipe;
+  `docs/frameworks.md` and `docs/compatibility.md` describe it.
+
 ### Streaming money, counted once
 
 - **A streamed request now ends with a terminal record instead of only a

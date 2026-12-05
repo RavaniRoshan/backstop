@@ -28,7 +28,9 @@ citing this table as evidence.
   timing-sensitive (`perf`) tests uninstrumented.
 - **`extras`** — installs
   `.[test,metrics,anthropic,redis,otel,fastapi,tokenizers]` and runs the whole
-  suite, so the optional-extra import paths execute in CI.
+  suite, so the optional-extra import paths execute in CI. The `test` extra
+  includes `openai-agents`, so the Agents SDK adapter tests run offline in
+  every matrix row.
 - **`ts-backstop`** — the TypeScript package: lockfile identity, typecheck,
   build and `npm test`.
 - **`typecheck`** — mypy over `src/backstop`. It runs with `|| true`, so it

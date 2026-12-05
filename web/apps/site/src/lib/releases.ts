@@ -40,6 +40,7 @@ export const releases: Release[] = [
       "A deterministic playground and a first-run path that teach enforcement without pretending to be live telemetry.",
       "This changelog page: the release timeline, linked to the notes committed in the repository.",
       "A streamed request settles once at its final usage: the dispatch estimate and the terminal record are folded by the export, the reconciliation, the detector and the CLI, with a status that says whether the usage was complete, cancelled, partial or missing.",
+      "A guarded OpenAI Agents SDK recipe: one wrapped client, a run label, and a denied call stopped before dispatch — proven offline against a mock provider, with the version pinned.",
     ],
     href: `${notes}#unreleased`,
   },

@@ -19,6 +19,23 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 
 Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
+## Streamed money and the Agents SDK recipe — 2026-12-05
+
+- **`6a6e8d5` — a streamed request settles as one terminal spend record.**
+  Before, only the dispatch estimate reached disk, so a stream read cheaper than
+  its measured usage. The wrapper now captures final usage, labels cancelled and
+  partial streams, bounds its buffer, writes schema 1.1 while 1.0 NDJSON still
+  reads, and prices the provider's 1-hour cache writes at their own rate.
+  `docs/ledger.md` states which record the totals count.
+- **`feat(adapters): guard OpenAI Agents SDK runs`** — the recipe G of the
+  pre-launch audit: `src/backstop/adapters/openai_agents.py` wraps the async
+  client and injects it into `OpenAIChatCompletionsModel` / `OpenAIResponsesModel`,
+  `run_scope()` scopes a run, and `examples/openai_agents_budget.py` is the
+  runnable four-line diff. `openai-agents` is pinned at 0.26.2 in the `agents`
+  extra and in `test`, so every CI row exercises the offline suite. The limits
+  of the adapter are stated in `docs/frameworks.md`, `docs/compatibility.md` and
+  as a gap in `KNOWN_LIMITATIONS.md` — offline proof, not a live provider run.
+
 ## Shared money path and maintainer handover — 2026-12-05
 
 Three commits, in order:

@@ -3,6 +3,31 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Streamed money and the Agents SDK recipe — 2026-12-05
+
+| Check | Result |
+|---|---|
+| `PYTHONPATH=src pytest -m "not perf" -q` | **1547 passed, 18 skipped, 1 deselected**, exit 0 (no `BACKSTOP_TEST_REDIS_URL`, so the 14 Redis tests skip) |
+| `pytest tests/test_openai_agents_adapter.py` | **8 passed** — mock transport, no key, no network |
+| `BACKSTOP_TEST_REDIS_URL=redis://127.0.0.1:6399/0 pytest tests/test_redis_budget.py` | **14 passed** |
+| `ruff check src/ tests/` | All checks passed |
+| `PYTHONPATH=src python3 examples/openai_agents_budget.py` (no `OPENAI_API_KEY`) | prints the install hint and exits 0 without contacting a provider |
+
+What the streaming work (`6a6e8d5`) changed: the dispatch estimate stays on
+disk, the stream wrapper captures final usage once, and the terminal record is
+the only one the readers count. A literal 1.0 NDJSON fixture is loaded to prove
+the old format still reads. A 1 MiB buffer bound, a `stream_status` label for
+cancelled/partial/missing usage, and the provider's 1-hour cache-write rate are
+each covered by their own case.
+
+What the Agents SDK recipe adds (`src/backstop/adapters/openai_agents.py`): the
+wrapped async client is injected into the model path the SDK actually calls, so
+the budget decision happens at the same transport as a production run. The
+tests assert the denial *before dispatch* from the mock transport's own counter,
+the run attribution, a healthy sibling, and no context leak between two
+overlapping runs. The pinned version is `openai-agents` 0.26.2; nothing above
+that is claimed.
+
 ## Shared Redis budget and maintainer handover — 2026-12-05
 
 | Check | Result |

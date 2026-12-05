@@ -67,6 +67,61 @@ callback = get_llama_index_callback(config, tenant_id="payments")
 index = VectorStoreIndex.from_documents(docs, callbacks=[callback])
 ```
 
+### OpenAI Agents SDK
+
+The Agents SDK is a different shape from the callback adapters above: it calls
+a model through an `AsyncOpenAI` client *you* construct and hand to a model
+object. So this adapter wraps that client and the enforcement is the ordinary
+transport — the same reservation, the same `BudgetExceededError`, the same
+ledger.
+
+```python
+from decimal import Decimal
+
+from agents import Agent, Runner
+from openai import AsyncOpenAI
+
+from backstop.adapters.openai_agents import (
+    chat_completions_model,
+    run_scope,
+    wrap_client,
+)
+
+client = wrap_client(AsyncOpenAI(), budget_usd=Decimal("0.05"))
+agent = Agent(
+    name="research",
+    model=chat_completions_model("gpt-4.1-mini", client),
+)
+
+try:
+    with run_scope("research-42", agent="research"):
+        result = await Runner.run(agent, "Summarise the ticket.", max_turns=20)
+except BudgetExceededError as exc:
+    record_run_outcome(exc)  # the app's own bookkeeping
+```
+
+Those four names are the whole diff. The properties the tests hold this
+recipe to are behavioural:
+
+- the estimate is checked **before dispatch**, so a denied call never reaches
+  the provider — the test counts dispatches at the mock transport, not
+  Backstop's own decisions;
+- `run_scope("research-42")` records the run as the ledger's `session`, so the
+  spend is attributable without editing call sites;
+- `run_scope(..., tenant="run-42")` additionally puts the run under that
+  tenant's ceiling (and its parent's), which is how two runs on one client get
+  independent allowances and a healthy sibling keeps working;
+- `BudgetExceededError` reaches the caller of `Runner.run` unchanged.
+
+The SDK's default model uses the Responses API. Use `responses_model(...)`
+instead of `chat_completions_model(...)` to keep that path guarded;
+`set_default_client(client)` guards bare `Agent()` construction instead, at the
+cost of making the client global. The adapter is exercised offline against
+`openai-agents` 0.26.2 (`pip install 'backstop-ai[agents]'`); see
+`docs/compatibility.md` for what that pin does and does not promise.
+
+Run the example: `python examples/openai_agents_budget.py`.
+
 ### The framework-agnostic one
 
 ```python
@@ -92,10 +147,16 @@ enforcement at the transport is unchanged.
 - keep the framework's import optional;
 - leave the transport's enforcement exactly where it was.
 
+One adapter wraps the client itself — the OpenAI Agents SDK, because that SDK
+takes the client as an argument and has no separate callback surface. The rest
+are labelling only.
+
 **Does not:**
 
-- **wrap the SDK client for you.** Backstop still wraps the client with
-  `Backstop.wrap()`. An adapter is about labelling, not enforcement.
+- **wrap the SDK client for you** (except the OpenAI Agents SDK adapter, which
+  hands back a client for you to pass to the model). For everything else,
+  Backstop still wraps the client with `Backstop.wrap()`. An adapter is about
+  labelling, not enforcement.
 - **change any enforcement behaviour.** A budget configured on the transport
   behaves identically whether or not an adapter is installed.
 - **read the framework's prompts.** It reads the run's identity, not its

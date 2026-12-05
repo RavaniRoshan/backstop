@@ -35,8 +35,23 @@ latest against `anthropic` 0.99.0), not across the full matrix. Anthropic
 header note come from `tests/test_guardrail_visibility.py` on a developer
 machine, not from the CI matrix. Treat "1.5.0 verified" as a local observation.
 
+## Framework integrations
+
+| Framework | Adapter | Tested version | Status |
+| --- | --- | --- | --- |
+| OpenAI Agents SDK | `backstop.adapters.openai_agents` | `openai-agents` 0.26.2 (`>=0.26.2,<0.27`) | Supported on the chat-completions and Responses model paths |
+
+The Agents SDK adapter is exercised offline in
+`tests/test_openai_agents_adapter.py`: the SDK talks to an `httpx.MockTransport`
+provider double that counts dispatches, so the tests prove a denied call never
+reached the wire without needing a key or a network. It is **not** exercised
+against a live provider, and no other `openai-agents` version is tested. The
+package extra is `backstop-ai[agents]`; the `test` extra used by CI includes it,
+so the adapter tests run in every Python matrix row.
+
 CI runs on **ubuntu-latest only**. The Python jobs install
-`pip install -e ".[test,metrics,anthropic]"`; a separate `extras` job installs
+`pip install -e ".[test,metrics,anthropic]"` (which now pulls `openai-agents`
+through `test`); a separate `extras` job installs
 `.[test,metrics,anthropic,redis,otel,fastapi,tokenizers]` and runs the whole
 suite against them, and the `ts-backstop` job runs the TypeScript package's
 typecheck, build and `npm test`. No other OS is exercised. See

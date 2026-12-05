@@ -63,6 +63,12 @@ grammar.
 | xterm.js | **Not adopted** | No terminal emulation is required; command blocks are static with copy controls. |
 | Shiki | **Via Blume** | Documentation code blocks are highlighted by Blume's Shiki configuration (github-light / github-dark). Marketing code blocks remain token-styled CSS. |
 
+## Python runtime extras
+
+| Package | Decision | Reason |
+|---|---|---|
+| `openai-agents` (`>=0.26.2,<0.27`) | **Adopted, optional extra `[agents]`** | The OpenAI Agents SDK takes an `AsyncOpenAI` client as an argument, so guarding its model calls needs no new enforcement code — only a thin adapter (`backstop.adapters.openai_agents`) that wraps the client and labels the run. Adopted because two public SDK discussions name per-run budgets as the missing control, and because a framework recipe is worthless if it has never run. Tested offline against 0.26.2 in `tests/test_openai_agents_adapter.py`; the extra pins the 0.26 line, and no other version is claimed. Rejected alternative: a first-class Runner integration — the SDK exposes no hook that runs before a model call, and wrapping the client is the narrower, verifiable seam. |
+
 ## Verification
 
 | Candidate | Decision | Reason |
