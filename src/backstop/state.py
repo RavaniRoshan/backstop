@@ -159,6 +159,15 @@ class BackstopState:
         budget_usd: Decimal | None = None,
     ) -> "BackstopState":
         resolved = config or BackstopConfig()
+        if resolved.policy_document_dir:
+            # A fleet document is read once, at start-up, and only when the
+            # operator asked for it. A malformed or newer-schema document
+            # raises here rather than letting the worker run a policy it
+            # cannot see; the refusal itself is recorded by the store's own
+            # journal, which does not depend on the audit log being enabled.
+            from .policy_document import PolicyDocumentStore
+
+            resolved = PolicyDocumentStore(resolved.policy_document_dir).effective(resolved)
         if resolved.budget_usd is not None and not resolved.ledger_enabled:
             # A dollar ceiling needs every request's cost measured, and the
             # ledger is what measures it. So a dollar ceiling turns the

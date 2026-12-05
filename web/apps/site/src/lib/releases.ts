@@ -45,6 +45,7 @@ export const releases: Release[] = [
       "A pilot packet (`docs/pilot.md`) a reviewer can act on: what leaves the process, the excluded scopes, the fail-closed behaviour when Redis is unreachable, supported versions, the rollback boundary, and the support terms.",
       "The release now attaches a signed SBOM alongside the artifacts, and the ledger's own cost is published with it off and on (roughly 0.13–0.14 ms per request in the dated fixture).",
       "`backstop reconcile` now states a coverage denominator: the share of the statement's token spend the ledger explains, with credits, tax and other charges kept as their own bucket instead of being counted as unexplained dollars.",
+      "Two opt-in fleet prototypes, off by default: a durable webhook outbox that journals an alert before the first network call and retries it with `backstop outbox`, and a versioned policy document whose refused update leaves the last good policy in force and whose every attempt is audited by actor.",
     ],
     href: `${notes}#unreleased`,
   },

@@ -579,10 +579,23 @@ def build_alerts(config: BackstopConfig) -> object | None:
         return None
     from .notifications import BudgetAlertManager
 
+    endpoints = list(config.webhook_endpoints)
+    sink = None
+    if config.outbox_dir:
+        # Opt-in: journal before the network call so a crashed worker leaves a
+        # retryable event behind instead of losing the alert.
+        from .outbox import DurableWebhookSink, OutboxStore
+
+        sink = DurableWebhookSink(
+            endpoints,
+            OutboxStore(config.outbox_dir),
+            secret=config.webhook_secret,
+        )
     return BudgetAlertManager(
-        endpoints=list(config.webhook_endpoints),
+        endpoints=endpoints,
         secret=config.webhook_secret,
         tiers=list(config.alert_tiers) if config.alert_tiers else None,
         dedup_ttl=config.alert_dedup_ttl,
         project_horizon_calls=config.alert_project_horizon_calls,
+        sink=sink,
     )

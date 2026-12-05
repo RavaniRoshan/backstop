@@ -175,6 +175,18 @@ class BackstopConfig:
     alert_tiers: list[float] | None = None
     alert_dedup_ttl: float = 86400.0
     alert_project_horizon_calls: int = 5
+    #: Directory for the durable webhook outbox. ``None`` (the default) keeps
+    #: the in-process fire-and-forget sink. When set, each alert is journaled to
+    #: ``outbox.ndjson`` before the first network call and can be retried later
+    #: with ``backstop outbox drain``. See :mod:`backstop.outbox`.
+    outbox_dir: str | None = None
+
+    # --- Versioned policy document (fleet prototype) ---
+    #: Directory holding ``policy.json`` and its change journal. ``None`` (the
+    #: default) reads nothing. When set, the document's allowlisted fields
+    #: override this config and a refused update leaves the last-known-good
+    #: document in force. See :mod:`backstop.policy_document`.
+    policy_document_dir: str | None = None
 
     # --- Safe rollout: shadow / canary (Deep Research P2#13) ---
     # When ``shadow`` is True every enforcement decision (budget block, circuit
@@ -359,6 +371,21 @@ class BackstopConfig:
             )
         if self.ledger_memory_events < 1:
             raise ValueError(f"ledger_memory_events must be >= 1, got {self.ledger_memory_events}")
+        if self.outbox_dir is not None and not isinstance(self.outbox_dir, str):
+            raise TypeError(
+                f"outbox_dir must be a string or None, got {type(self.outbox_dir).__name__}"
+            )
+        if self.outbox_dir == "":
+            raise ValueError("outbox_dir must be a non-empty path when set")
+        if self.policy_document_dir is not None and not isinstance(
+            self.policy_document_dir, str
+        ):
+            raise TypeError(
+                "policy_document_dir must be a string or None, got "
+                f"{type(self.policy_document_dir).__name__}"
+            )
+        if self.policy_document_dir == "":
+            raise ValueError("policy_document_dir must be a non-empty path when set")
         if self.price_catalog_path is not None:
             if not isinstance(self.price_catalog_path, str):
                 raise TypeError(

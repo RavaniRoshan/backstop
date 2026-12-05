@@ -27,7 +27,7 @@ Everything else is opt-in, and each path is listed here with what it carries:
 | Provider calls | the application itself | the request the app already sent | the provider the app already uses |
 | Spend ledger | `ledger_enabled`, optionally `ledger_path` | one priced record per completed request — token counts, model, latency, cost, the attribution strings the app set | a local JSONL file, or an in-memory ring. **Never** off the machine by itself |
 | Shared budget | `redis_url` / `shared=True` | counters only: the `total`, `spent`, `reserved` (tokens) and `total_usd`, `spent_usd`, `reserved_usd` (micro-dollars) fields of one hash | the Redis server you name. No prompts, no per-request rows, no tenant names |
-| Budget alerts | `webhook_endpoints` | a small JSON body — tenant id, used, limit, and event-specific numbers such as `calls_remaining` | the endpoints you configure, signed with `Webhook-Signature` (HMAC, `v1,<digest>`), `Webhook-Id` and `Webhook-Timestamp` |
+| Budget alerts | `webhook_endpoints` | a small JSON body — tenant id, used, limit, and event-specific numbers such as `calls_remaining`; with `outbox_dir`, that body is also journaled to a local NDJSON file before the first network call | the endpoints you configure, signed with `Webhook-Signature` (HMAC, `v1,<digest>`), `Webhook-Id` and `Webhook-Timestamp` |
 | Audit sink | an `AuditSink` you construct (e.g. `VectorAuditSink`) | audit records; fields marked PII are redacted unless you pass `pii=False` | the collector you name |
 | Prometheus / OTel | `metrics` / `otel` extra, as configured by your app | counters, gauges and histograms — no prompt text, no unbounded labels | scraped by your Prometheus, or exported by your OTel exporter |
 | Dashboard | `Dashboard(...)` | nothing outbound | serves a **read-only** `GET /api/snapshot` on the bind address you choose; CORS is closed unless you pass `--cors-origin` |
@@ -146,6 +146,28 @@ runaway loop before sending real traffic.
 Rehearse the rollback once in staging with traffic, and record how long normal
 traffic took to resume. That rehearsal is what turns "we can roll back" into a
 fact.
+
+### Fleet policy documents and durable alerts (opt-in prototypes)
+
+Two fleet-shaped controls ship behind explicit flags. Both are **off by
+default**, and both are prototypes: whether they become product depends on two
+independent teams naming the same operational blocker, which is recorded in
+[KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+- **`policy_document_dir`** — the runtime reads `<dir>/policy.json` at start-up
+  and applies its allowlisted fields (`budget_usd` as a decimal *string*,
+  `budget_usd_strict`, `budget_usd_unpriced_policy`, `shadow`, `alert_tiers`,
+  `default_max_output_tokens`). A refused update never overwrites the current
+  document: the last-known-good file keeps being enforced, and the refusal is
+  appended to `<dir>/policy-audit.ndjson` with the actor, the time and the
+  changed keys. A `version` this build does not know is refused rather than
+  guessed at. The document is read at start-up, so applying or rolling one back
+  is a restart, never a redeploy.
+- **`outbox_dir`** — budget alerts are journaled to disk before the first
+  network call and retried with `backstop outbox drain`; see
+  [docs/alerts.md](alerts.md#durable-delivery-opt-in). Delivery becomes
+  at-least-once for a drained record, and the operator gets a per-event status
+  instead of a best-effort attempt.
 
 ## 6. Supply chain: SBOM, provenance and signatures
 

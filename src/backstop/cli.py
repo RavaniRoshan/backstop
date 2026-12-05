@@ -4,6 +4,7 @@ import argparse
 import datetime as _dt
 import decimal
 import json
+import os
 import platform
 import sys
 import time
@@ -1077,6 +1078,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="per-model-row percentage tolerance (default 0.5; the looser of the two wins)",
     )
 
+    outbox = subparsers.add_parser(
+        "outbox", help="inspect or retry the durable webhook outbox"
+    )
+    outbox.add_argument(
+        "action",
+        choices=("status", "drain"),
+        help="status: list every event and its delivery state; drain: retry the events that are due",
+    )
+    outbox.add_argument(
+        "--dir",
+        required=True,
+        help="the outbox_dir the runtime was configured with (holds outbox.ndjson)",
+    )
+    outbox.add_argument(
+        "--secret",
+        default=os.environ.get("BACKSTOP_WEBHOOK_SECRET"),
+        help="the webhook_secret to re-sign retried events with; defaults to "
+        "BACKSTOP_WEBHOOK_SECRET, and an unsigned retry is refused by a "
+        "receiver that verifies signatures",
+    )
+    outbox.add_argument("--json", action="store_true", help="emit JSON instead of a table")
+
     return parser
 
 
@@ -1233,6 +1256,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "reconcile":
         return _run_reconcile(args)
+
+    if args.command == "outbox":
+        return _run_outbox(args)
 
     if args.command == "real-openai":
         try:
@@ -1579,6 +1605,73 @@ def _ledger_show_markdown(read, shown, totals, rows_total: int) -> str:
 
 def result_to_json(result) -> str:
     return json.dumps(result.__dict__, indent=2, sort_keys=True)
+
+
+def _run_outbox(args: argparse.Namespace) -> int:
+    """Dispatch ``backstop outbox status|drain --dir DIR``.
+
+    ``status`` reads the journal and prints every event's state. ``drain``
+    retries the events whose next attempt is due, using each record's own
+    endpoints, and prints what it did. Exit ``0`` means the command ran and
+    printed a report — including a report full of retrying events, which is a
+    finding, not a failure. Exit ``1`` means the journal could not be read.
+    """
+    from .outbox import DurableWebhookSink, OutboxStore
+
+    store = OutboxStore(args.dir)
+    try:
+        records = store.records()
+    except OSError as exc:
+        print(f"error: cannot read the outbox at {args.dir!r}: {exc}", file=sys.stderr)
+        return 1
+
+    if args.action == "drain":
+        # Each record carries the endpoints it was enqueued for, so a drain
+        # needs no config: the sink's own endpoint list is unused here.
+        sink = DurableWebhookSink([], store, secret=args.secret, http_post=None)
+        report = sink.drain()
+        if args.json:
+            print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+        else:
+            print(f"# Durable webhook outbox: {store.path}")
+            print("")
+            print(f"- attempted: **{report.attempted}**")
+            print(f"- delivered: **{report.delivered}**")
+            print(f"- retrying: **{report.retrying}**")
+            print(f"- dead-lettered: **{report.dead_lettered}**")
+            if report.attempted and not args.secret:
+                print(
+                    "\n_No --secret (or BACKSTOP_WEBHOOK_SECRET) was given, so the "
+                    "retries were unsigned; a receiver that verifies signatures "
+                    "will have refused them._"
+                )
+        return 0
+
+    if args.json:
+        print(json.dumps([record.to_dict() for record in records], indent=2, sort_keys=True))
+        return 0
+    if not records:
+        print(f"# Durable webhook outbox: {store.path}")
+        print("\nNo events. The outbox is written only when ``outbox_dir`` is set.")
+        return 0
+    print(f"# Durable webhook outbox: {store.path}")
+    print("")
+    print("| delivery id | event | status | attempts | next attempt | last error |")
+    print("| --- | --- | --- | --- | --- | --- |")
+    for record in records:
+        next_attempt = (
+            time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(record.next_attempt_at))
+            if record.next_attempt_at
+            else "-"
+        )
+        error = (record.last_error or "-").replace("|", "\\|")
+        print(
+            f"| `{record.delivery_id}` | {record.event_type} | {record.status} | "
+            f"{record.attempts} | {next_attempt} | {error} |"
+        )
+    pending = sum(1 for record in records if not record.terminal)
+    print(f"\n{len(records)} event(s), {pending} not terminal.")
+    return 0
 
 
 if __name__ == "__main__":

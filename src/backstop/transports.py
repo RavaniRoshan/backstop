@@ -472,18 +472,16 @@ def _request_id(response: httpx.Response) -> str | None:
 
 
 def _build_alerts(config) -> object | None:
-    """Build a BudgetAlertManager from config, or None when unconfigured."""
-    if not config.webhook_endpoints:
-        return None
-    from .notifications import BudgetAlertManager
+    """Build a BudgetAlertManager from config, or None when unconfigured.
 
-    return BudgetAlertManager(
-        endpoints=list(config.webhook_endpoints),
-        secret=config.webhook_secret,
-        tiers=list(config.alert_tiers) if config.alert_tiers else None,
-        dedup_ttl=config.alert_dedup_ttl,
-        project_horizon_calls=config.alert_project_horizon_calls,
-    )
+    Delegates to :func:`backstop.policy.build_alerts` so the sync transport, the
+    async transport and the gateway share one builder — including the opt-in
+    durable outbox. This used to be a second, near-identical copy that silently
+    ignored ``outbox_dir``.
+    """
+    from .policy import build_alerts
+
+    return build_alerts(config)
 
 
 def _dispatch_alert(alerts, tenant_id: str | None, used: float, limit: float) -> None:

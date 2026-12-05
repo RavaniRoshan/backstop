@@ -135,6 +135,7 @@ Every command, and what it is for. All of them except `real-openai` and
 - `backstop forecast --ledger PATH --usd CEILING` — when the budget runs out, at the burn rate the ledger measured
 - `backstop reconcile --ledger PATH --invoice PATH` — the ledger against a provider statement
 - `backstop audit --path PATH` — verify the tamper-evident audit chain
+- `backstop outbox status|drain --dir PATH` — the durable alert journal, opt-in via `outbox_dir`: what is undelivered, and retry what is due
 
 **Run it**
 

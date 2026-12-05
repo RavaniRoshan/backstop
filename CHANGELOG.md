@@ -11,6 +11,30 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Fleet prototypes: durable alerts and a versioned policy
+
+- **A durable webhook outbox, off by default.** Setting
+  `BackstopConfig.outbox_dir` switches the alert sink to
+  `DurableWebhookSink`: the signed event is written to `outbox.ndjson` before
+  the first network call, every state transition appends another line, and the
+  `backstop outbox status|drain` commands show and retry what has not been
+  delivered. `Webhook-Id` is the delivery id, so a receiver can deduplicate a
+  retry. Without the flag the shipped in-process sink is unchanged.
+- **A versioned policy document with last-known-good fallback.** Setting
+  `policy_document_dir` makes `BackstopState.create` read `policy.json` and
+  apply its allowlisted fields (`budget_usd`, `budget_usd_strict`,
+  `budget_usd_unpriced_policy`, `shadow`, `alert_tiers`,
+  `default_max_output_tokens`) over the config. An update is validated before
+  anything is written: a refused change leaves the previous bytes untouched, an
+  unknown key is refused by name, dollar amounts must be JSON strings so no
+  float touches the ceiling, and a document with a newer schema version is
+  rejected rather than half-applied. Every attempt lands in
+  `policy-audit.ndjson` with the actor and reason.
+- **Both are prototypes, and the gate is external.** They exist so two
+  independent teams can name the same operational blocker before either is
+  productised; `KNOWN_LIMITATIONS.md` records that and `docs/pilot.md` explains
+  the opt-in configuration.
+
 ### Coverage: what share of the bill the ledger explains
 
 - **`backstop reconcile` now reports a coverage denominator**, not just a
