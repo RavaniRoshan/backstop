@@ -3,6 +3,34 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Shared Redis budget and maintainer handover — 2026-12-05
+
+| Check | Result |
+|---|---|
+| `pytest -m "not perf" -q` (with a local Redis reachable) | **1512 passed, 8 skipped**, exit 0 |
+| `BACKSTOP_TEST_REDIS_URL=redis://127.0.0.1:6399/0 pytest tests/test_redis_budget.py -q` | **14 passed** |
+| Same file against a closed port (`6398`) | **14 skipped**, exit 0 — the CI job greps for exactly this and fails |
+| `ruff check src/ tests/` | All checks passed |
+| `PYTHONPATH=src python3 -m backstop verify --strict` | 8 passed, 0 warn, 0 failed, 0 skipped; `Status: VERIFIED` |
+| `pytest tests/test_capability_contract.py -q` | 10 passed |
+| `yaml.safe_load(.github/workflows/ci.yml)` | 11 jobs; `build.needs` includes `shared-budget` |
+
+Redis was installed without root: `apt-get download redis-server redis-tools
+liblzf1 libjemalloc2`, `dpkg-deb -x` into `/tmp/redis-install/root`, then
+`redis-server --port 6399 --save '' --appendonly no --daemonize yes` with
+`LD_LIBRARY_PATH` set. Server version 7.0.15.
+
+What the 14 tests found on first contact: a settlement that releases nothing
+called `HINCRBY` with `-0`, which Redis rejects as a non-integer, so a
+dollar-only reservation or a commit with no matching hold raised
+`ResponseError` instead of returning "no". The Lua now guards every release
+with `> 0`; `src/backstop/state_backends.py` carries the three guards and a
+comment naming the reason.
+
+Not run this round: the web gate (`pnpm …`). No file under `web/` changed —
+the edits are root documents, `.github/` and the Python backend — so the
+previous 2026-12-03 web results still describe the built output.
+
 ## Launch analytics wiring — 2026-12-03
 
 | Check | Result |

@@ -665,14 +665,18 @@ exactly which parts those are — treat the Python package as the reference.
 
 ## Contributing
 
-PRs welcome. Run the test suite before opening one:
+PRs welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) — it covers setup,
+the pytest markers, the Redis that the shared-budget tests need, and what each
+CI job checks. [AGENTS.md](AGENTS.md) holds the invariants a change must keep.
 
 ```bash
-pytest tests -q
-backstop verify
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[test,metrics,anthropic,redis]"
+pytest -m "not perf" -q
 ```
 
-See [CHANGELOG.md](CHANGELOG.md) for release history.
+See [CHANGELOG.md](CHANGELOG.md) for release history and
+[MAINTAINERS.md](MAINTAINERS.md) for the review, triage and release process.
 
 ---
 

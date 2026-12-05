@@ -11,6 +11,21 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Maintainer handover
+
+- **`MAINTAINERS.md`** states who decides what, how a maintainer is added (a named
+  pull request that changes this and `CODEOWNERS` together), review and merge
+  rules, the release process with the four files that carry the version, issue
+  triage expectations, and a first-week checklist. `.github/CODEOWNERS` names the
+  same person in machine-readable form.
+- **`CONTRIBUTING.md` is rewritten for someone who did not write the code.** It
+  maps the repository, lists the pytest markers, documents both a Docker and a
+  no-root route to a Redis for the shared-budget tests, tabulates what each CI job
+  covers, and points at `AGENTS.md` for invariants instead of duplicating them.
+- The pull request template now names the checks CI actually runs, including the
+  Redis one, and asks for the changelog and owning document.
+- `KNOWN_LIMITATIONS.md` no longer claims the shared Redis budget is unverified.
+
 ### Shared money path, now exercised
 
 - **`tests/test_redis_budget.py` runs the Redis backend against a real server.**

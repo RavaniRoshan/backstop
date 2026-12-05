@@ -184,6 +184,8 @@ Update the document that owns the thing you changed:
 | `DEPENDENCY_DECISIONS.md` | Adopted and rejected libraries, with reasons |
 | `LICENSE_AUDIT.md` | Licence status of every bundled asset/library |
 | `TEST_REPORT.md` | What was run, what passed, with commands |
+| `CONTRIBUTING.md` | Setup, the test markers, how to get a Redis for the shared-budget tests, what CI runs, the PR checklist |
+| `MAINTAINERS.md` | Who decides what, how a maintainer is added, review/merge rules, the release process, response expectations |
 | `KNOWN_LIMITATIONS.md` | Honest gaps. It lists each genuine, unfixed gap with an owner and the first release expected to close it; a closed gap is removed and covered by a test. Do not write "No known limitations" while a gap exists. Deliberate contracts and verification scope live below that list, and are contracts, not limitations. |
 
 A user-visible or architectural change is not finished until its document is
@@ -205,6 +207,19 @@ pnpm verify:workspace
 Expected signals: typecheck clean; `[verify]` reports all pages and required
 routes present with links resolving; fixture gate prints a `clean:` line for the
 live build and a `demo fixtures present:` line for the demo build.
+
+If you touched Python or `tests/`, also run, from the repository root:
+
+```bash
+pytest -m "not perf" -q
+BACKSTOP_TEST_REDIS_URL=redis://127.0.0.1:6379/0 pytest tests/test_redis_budget.py -v
+ruff check src/ tests/
+```
+
+A **skip** in the Redis run means the shared money path was not exercised, so
+the check did not happen — treat it as a failure, not as a pass. `CONTRIBUTING.md`
+shows a docker command and a no-root route for starting a server. The CI job
+`shared-budget` enforces the same rule: it fails when the file skips.
 
 Then:
 
