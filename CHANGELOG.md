@@ -11,6 +11,24 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Shared money path, now exercised
+
+- **`tests/test_redis_budget.py` runs the Redis backend against a real server.**
+  Fourteen tests cover hold-versus-charge settlement, interleaved completions,
+  zero-cost completion, an overrun that is recorded rather than clamped, two
+  backends sharing one ceiling, concurrent admission through a thread barrier,
+  USD refusal that does not strand a token hold, transport integration, a failed
+  request, the async path, and a restarted worker inheriting the ceiling and spend
+  stored at the key. The file skips when no server answers, so it never became a
+  false pass in the default suite.
+- **CI gained a `shared-budget` job** with a `redis:7` service, and `build` now
+  needs it. The job greps its own output and **fails when the tests skip**, because
+  a green run that skipped the Lua is the failure mode this job exists to prevent.
+- **A settlement with nothing to release no longer raises.** Redis rejects `-0` as
+  an integer, so a dollar-only reservation (tokens 0) or a commit with no matching
+  hold raised `ResponseError` instead of returning "no". The Lua now guards each
+  `HINCRBY` release with `> 0`; the in-memory backend never had the bug.
+
 ### Budget incident report
 
 - **`backstop incident --fixture`** renders a budget incident report as Markdown

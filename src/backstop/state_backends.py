@@ -328,8 +328,10 @@ if total_usd ~= nil then
   local reserved_usd = tonumber(redis.call('HGET', KEYS[1], 'reserved_usd')) or 0
   if spent_usd + reserved_usd + usd > total_usd then
     -- Undo the token reservation: the request is not admitted, and the
-    -- tokens must not stay held for it.
-    if total ~= nil then
+    -- tokens must not stay held for it. A zero-token request (the common
+    -- shape under a dollar-only ceiling) has nothing to undo, and negating
+    -- zero would hand Redis `-0`, which it rejects as a non-integer.
+    if total ~= nil and tonumber(ARGV[1]) > 0 then
       redis.call('HINCRBY', KEYS[1], 'reserved', -tonumber(ARGV[1]))
     end
     return 0
@@ -344,7 +346,11 @@ local reserved = tonumber(redis.call('HGET', KEYS[1], 'reserved')) or 0
 local total = tonumber(redis.call('HGET', KEYS[1], 'total'))
 if total ~= nil then
   local release = math.min(reserved, tonumber(ARGV[1]))
-  redis.call('HINCRBY', KEYS[1], 'reserved', -release)
+  -- Negating zero would hand Redis `-0`, which it rejects as a non-integer,
+  -- so a settlement that releases nothing must not call HINCRBY at all.
+  if release > 0 then
+    redis.call('HINCRBY', KEYS[1], 'reserved', -release)
+  end
 end
 local usd_charge = tonumber(ARGV[3]) or 0
 -- ARGV[4] is the dollar hold this request took out. It is settled here and
@@ -356,7 +362,9 @@ if hold == nil then hold = usd_charge end
 if hold > 0 then
   local reserved_usd = tonumber(redis.call('HGET', KEYS[1], 'reserved_usd')) or 0
   local release_usd = math.min(reserved_usd, hold)
-  redis.call('HINCRBY', KEYS[1], 'reserved_usd', -release_usd)
+  if release_usd > 0 then
+    redis.call('HINCRBY', KEYS[1], 'reserved_usd', -release_usd)
+  end
 end
 local charge = tonumber(ARGV[2])
 if charge > 0 and total ~= nil then

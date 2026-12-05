@@ -2,18 +2,20 @@
 
 **There are known gaps, and they are listed below.** Until this file was
 rewritten it opened with "No known limitations", which was false in a way that
-mattered: the shared Redis budget had no test at all, and the ledger records
-streaming cost as an estimate taken at dispatch. A limitation list that says it
-is empty is worse than no list, because a reader stops looking.
+mattered: the ledger records streaming cost as an estimate taken at dispatch. A
+limitation list that says it is empty is worse than no list, because a reader
+stops looking.
 
 Each gap names its owner and the first release expected to close it. A gap that
-is closed is removed here and covered by a test, not marked done in prose.
+is closed is removed here and covered by a test, not marked done in prose. The
+shared Redis money path is the most recent example: it had no test at all, and
+is now covered by `tests/test_redis_budget.py` against a real server in the
+`shared-budget` CI job, which fails if the tests skip.
 
 ## Known gaps
 
 | Gap | Consequence | Owner | First fix expected |
 | --- | --- | --- | --- |
-| **The shared Redis budget has no automated coverage.** The `redis` extra is installed in CI, but no test talks to a server, and the settlement Lua is exercised nowhere. | A Redis-backed deployment settles money through a code path this repository never runs. Treat the shared claim as unverified until it does. | runtime | The release after a Redis service is available to the test suite |
 | **Streaming cost is an estimate at dispatch.** The spend event is written when the request is sent, priced from the estimated input and output; the stream wrapper reconciles tokens later. | A streamed workload's recorded cost can read lower than its measured usage, and a cancelled stream can leave a partial record. | ledger | When the streaming accounting pass lands (audit item D) |
 | **The statement importer has never been validated against a real invoice.** | Reconciliation and chargeback figures are engineering estimates, not billing. An item priced at zero and an unpriced item are kept distinct, but coverage is not proven against a provider statement. | ledger | After one consented partner statement is reconciled end to end (audit item J) |
 | **`mypy` does not gate CI.** The step runs with `|| true`. | Type errors are reported but cannot fail a build. | CI | When the annotation backlog is small enough to gate on |
@@ -100,4 +102,8 @@ Checks not performed, stated plainly rather than counted as limitations:
 - `AGENTS.md` — the invariants future sessions must keep (no fixtures in live
   bundles, tokens only, verification gate, this file lists only genuine gaps
   with an owner and a first fix).
+- `CONTRIBUTING.md` — setup, the test markers, and how to run the shared-budget
+  tests against a real Redis.
+- `MAINTAINERS.md` — review, release and triage expectations, including the
+  release check that a skipped Redis test counts as a failure.
 - `TEST_REPORT.md` — exact commands and results for every pass.

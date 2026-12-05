@@ -128,6 +128,49 @@ jobs:
       - name: Prove the install
         run: python -m backstop verify --strict
 
+  shared-budget:
+    # The Redis backend had no test coverage at all. The `redis` extra was
+    # installed, so the import path was exercised, but no test ever talked to
+    # a server — which meant the settlement Lua, the one place where two
+    # processes settle money through a single atomic write, ran nowhere in
+    # this repository. A service container makes the money path executable.
+    #
+    # The tests also caught a real defect on first contact: releasing nothing
+    # negated zero, and Redis rejects `-0` as a non-integer, so any
+    # settlement with no matching hold raised instead of being a no-op.
+    name: shared budget (redis)
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      BACKSTOP_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[test,metrics,anthropic,redis]"
+      - name: Run the shared-budget tests
+        # The tests skip when no server is reachable, which is the right
+        # answer on a workstation and the wrong answer here: this job exists
+        # to run them, so a skip fails it.
+        run: |
+          set -o pipefail
+          pytest tests/test_redis_budget.py -v --no-header -rs | tee "$RUNNER_TEMP/redis-tests.log"
+          if grep -qE "SKIPPED|[0-9]+ skipped" "$RUNNER_TEMP/redis-tests.log"; then
+            echo "::error::the shared-budget tests skipped, so this job proved nothing"
+            exit 1
+          fi
+
   typecheck:
     name: mypy
     runs-on: ubuntu-latest
@@ -277,7 +320,7 @@ jobs:
     # Both gates. The Python matrix covers the package that reaches PyPI, and
     # ts-backstop covers the npm package -- this release bumps that version too,
     # so a release should not go out green-on-Python with a broken npm build.
-    needs: [test, coverage, extras, typecheck, security, ts-backstop, site, wheel]
+    needs: [test, coverage, extras, typecheck, security, ts-backstop, site, wheel, shared-budget]
     runs-on: ubuntu-latest
     permissions:
       contents: write
