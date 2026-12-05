@@ -208,6 +208,11 @@ class TokenUsage(NamedTuple):
     total: int
     model: str | None
     split: bool
+    #: The part of :attr:`cache_write_tokens` Anthropic billed at the one-hour
+    #: cache TTL, when it published ``cache_creation.ephemeral_1h_input_tokens``.
+    #: Zero for every other provider and for a body that did not break the
+    #: write down, which are priced as five-minute writes.
+    cache_write_1h_tokens: int = 0
 
 
 #: The usage field names read off a provider's ``usage`` object, spelled out in
@@ -310,12 +315,18 @@ def sse_usage(response_text: str) -> TokenUsage | None:
     return None
 
 
-def _split_usage(usage: Mapping[str, Any]) -> tuple[int, int, int, int, int | None, bool] | None:
+def _split_usage(
+    usage: Mapping[str, Any],
+) -> tuple[int, int, int, int, int, int | None, bool] | None:
     """Read one provider ``usage`` object.
 
-    Returns ``(input, output, cache_read, cache_write, total, split)``, or
-    ``None`` when the object carried no usage at all — which is different from
-    carrying zeros.
+    Returns ``(input, output, cache_read, cache_write, cache_write_1h, total,
+    split)``, or ``None`` when the object carried no usage at all — which is
+    different from carrying zeros. ``cache_write_1h`` is the part of
+    ``cache_write`` Anthropic billed at the one-hour cache TTL, read from
+    ``usage.cache_creation.ephemeral_1h_input_tokens``; a provider that does not
+    publish the breakdown (and every provider that is not Anthropic) reports
+    zero, which prices as a five-minute write.
 
     **Cache tokens are counted in two incompatible ways and this is where they
     are reconciled.** Anthropic publishes ``cache_read_input_tokens`` and
@@ -380,6 +391,16 @@ def _split_usage(usage: Mapping[str, Any]) -> tuple[int, int, int, int, int | No
     # that carried it. The nested count has already been validated by its reader.
     cache_read = usage.get("cache_read_input_tokens")
     cache_write = usage.get("cache_creation_input_tokens")
+    # Anthropic is the one provider that publishes a cache-write TTL breakdown;
+    # reading it here keeps the split (and so the bill) from pricing a one-hour
+    # write at the five-minute rate. The count is a subset of ``cache_write``,
+    # and a body that reports more than it must not be trusted, so the reader
+    # clamps the subset to the total it came from rather than letting a price
+    # card charge it twice.
+    cache_write_total = cache_write if type(cache_write) is int and cache_write >= 0 else 0
+    cache_write_1h = _cache_write_one_hour(usage)
+    if cache_write_1h > cache_write_total:
+        cache_write_1h = cache_write_total
     # ``bool`` is an ``int``, and a JSON ``true`` read as a token count is a body
     # shape no provider emits. Refusing it here keeps the boolean out of a
     # SpendEvent, which refuses it by name.
@@ -391,16 +412,36 @@ def _split_usage(usage: Mapping[str, Any]) -> tuple[int, int, int, int, int | No
     if input_tokens is None and output_tokens is None:
         if total is None:
             return None
-        return (0, 0, 0, 0, total, False)
+        return (0, 0, 0, 0, 0, total, False)
     return (
         input_tokens or 0,
         output_tokens or 0,
         (cache_read if type(cache_read) is int and cache_read >= 0 else 0)
         + (nested_cache or 0),
-        cache_write if type(cache_write) is int and cache_write >= 0 else 0,
+        cache_write_total,
+        cache_write_1h,
         total,
         True,
     )
+
+
+def _cache_write_one_hour(usage: Mapping[str, Any]) -> int:
+    """Anthropic's one-hour cache-write count, or zero when it published none.
+
+    ``usage.cache_creation`` is a TTL breakdown — ``ephemeral_5m_input_tokens``
+    and ``ephemeral_1h_input_tokens`` — and only the second is a differently
+    priced write (2x the input rate, against 1.25x for the five-minute one).
+    A missing object, a missing key or a value that is not a non-negative
+    integer all read as zero, which prices the write at the five-minute rate:
+    the conservative reading for a body that did not say.
+    """
+    breakdown = usage.get("cache_creation")
+    if not isinstance(breakdown, Mapping):
+        return 0
+    one_hour = breakdown.get("ephemeral_1h_input_tokens")
+    if type(one_hour) is int and one_hour >= 0:
+        return one_hour
+    return 0
 
 
 def _nested_cached_tokens(usage: Mapping[str, Any]) -> int | None:
@@ -434,7 +475,9 @@ def _token_usage(usage: Mapping[str, Any], model: Any) -> TokenUsage | None:
     split = _split_usage(usage)
     if split is None:
         return None
-    input_tokens, output_tokens, cache_read, cache_write, reported_total, is_split = split
+    input_tokens, output_tokens, cache_read, cache_write, cache_write_1h, reported_total, is_split = (
+        split
+    )
     if reported_total is not None:
         total = reported_total
     else:
@@ -453,6 +496,7 @@ def _token_usage(usage: Mapping[str, Any], model: Any) -> TokenUsage | None:
         total,
         model if isinstance(model, str) and model else None,
         is_split,
+        cache_write_1h,
     )
 
 

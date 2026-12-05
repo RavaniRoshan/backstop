@@ -16,7 +16,7 @@ is now covered by `tests/test_redis_budget.py` against a real server in the
 
 | Gap | Consequence | Owner | First fix expected |
 | --- | --- | --- | --- |
-| **Streaming cost is an estimate at dispatch.** The spend event is written when the request is sent, priced from the estimated input and output; the stream wrapper reconciles tokens later. | A streamed workload's recorded cost can read lower than its measured usage, and a cancelled stream can leave a partial record. | ledger | When the streaming accounting pass lands (audit item D) |
+| **A stream's terminal usage is validated against synthetic SSE, not a live provider stream.** The dispatch estimate and the terminal record are written and folded correctly, but the bytes the tests replay were assembled by hand from documented shapes. Real cancellation timing, chunk fragmentation and the exact usage footer of a funded key have not been captured. | A provider that reshapes or omits its usage block settles the request as `missing` or `partial` carrying the estimate. That is labelled, not measured — a floor, never a confident wrong number. | ledger | When a consented live-stream capture is added to the fixtures |
 | **The statement importer has never been validated against a real invoice.** | Reconciliation and chargeback figures are engineering estimates, not billing. An item priced at zero and an unpriced item are kept distinct, but coverage is not proven against a provider statement. | ledger | After one consented partner statement is reconciled end to end (audit item J) |
 | **`mypy` does not gate CI.** The step runs with `|| true`. | Type errors are reported but cannot fail a build. | CI | When the annotation backlog is small enough to gate on |
 | **No live provider call runs in CI.** | Enforcement-error propagation and pricing are proven against mock transports and the bundled catalog, not against a provider. | runtime | Not planned: a live call in CI would need a funded key and a stable cost |
@@ -59,6 +59,10 @@ These are design decisions, not gaps.
   pager, copy-as-markdown, theme control) is provided by Blume; the content,
   routes, theme attribute and search are shared with the marketing site. The
   shell now uses the same Geist / Geist Mono faces as the rest of the web.
+- **A price date is per event, not per group.** `CostBreakdown.rate_effective_from`
+  names the rate card that priced each event. A charge-back row reports
+  `price_source`, and a group that spans two rate dates reports `mixed` there;
+  one date for a multi-date group would be a fabricated single answer.
 - **Product claims are limited to what the repository proves.** No customer
   logos, testimonials, usage statistics or SLAs. Observability is described
   exactly as shipped: Prometheus via `[metrics]`, OpenTelemetry via `[otel]`,

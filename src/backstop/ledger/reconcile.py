@@ -72,7 +72,7 @@ from ..pricing_catalog import (
     PriceCatalog,
     compute_cost,
 )
-from .export import CSV_TERMINATOR, NO_VALUE, money
+from .export import CSV_TERMINATOR, NO_VALUE, collapse_settlements, money
 from .schema import Attribution, SpendEvent
 
 __all__ = [
@@ -1472,7 +1472,7 @@ def reconcile_invoice(
 
     ledger: dict[tuple[str, str], _LedgerSide] = {}
     event_count = 0
-    for event in events:
+    for event in collapse_settlements(events):
         if not isinstance(event, SpendEvent):
             raise TypeError(
                 f"reconcile_invoice takes SpendEvent objects, got "

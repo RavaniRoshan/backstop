@@ -225,13 +225,21 @@ def _record_spend_if_enabled(
     success: bool,
     usage: object,
     outcome: str | None = None,
-) -> "Decimal | None":
+    settles_event_id: str | None = None,
+    stream_status: str | None = None,
+) -> "SpendEvent | None":
     """The one line the ledger costs on the request path.
 
     Both transports call exactly this, and with the ledger and the detector both
     off — the default — this is the entire cost: one attribute load, one truth
     test, one function call. Nothing is built, nothing is read from the response,
     no catalog is touched, and no queue is offered an event.
+
+    Returns the event it recorded, so the caller can settle a dollar
+    reservation against its exact cost *and* a streaming close can name the
+    dispatch estimate the terminal record supersedes. ``None`` when no event was
+    recorded (both surfaces off) or when recording failed; a failure is already
+    counted on ``state.ledger_errors``.
     """
     config = state.config
     if not (config.ledger_enabled or config.detection_enabled):
@@ -247,7 +255,22 @@ def _record_spend_if_enabled(
         retries=tracker.retry_count,
         outcome=outcome or ("success" if success else "error"),
         usage=usage,
+        settles_event_id=settles_event_id,
+        stream_status=stream_status,
     )
+
+
+def _settled_usd(event: "SpendEvent | None") -> "Decimal | None":
+    """The dollar cost an event recorded, or ``None`` when it priced nothing.
+
+    ``None`` is the visible hole: a model the bundled catalog does not price, or
+    no event at all because both surfaces are off. It is passed to the budget as
+    such rather than as a zero, so an unpriced request cannot look free.
+    """
+    if event is None:
+        return None
+    breakdown = getattr(event, "cost", None)
+    return None if breakdown is None else breakdown.total_usd
 
 
 def _record_spend(
@@ -262,7 +285,9 @@ def _record_spend(
     retries: int,
     outcome: str,
     usage: object,
-) -> "Decimal | None":
+    settles_event_id: str | None = None,
+    stream_status: str | None = None,
+) -> "SpendEvent | None":
     """Build, price, observe and submit one spend event. Never raises, never blocks.
 
     The whole ledger integration is this function plus the call site's
@@ -327,8 +352,8 @@ def _record_spend(
     """
     try:
         provider = _provider_for_host(request.url.host)
-        input_tokens, output_tokens, cache_read, cache_write, estimated = _tokens_for(
-            usage, estimated_tokens
+        input_tokens, output_tokens, cache_read, cache_write, cache_write_1h, estimated = (
+            _tokens_for(usage, estimated_tokens)
         )
         event = SpendEvent(
             provider=provider,
@@ -345,6 +370,9 @@ def _record_spend(
             estimated=estimated,
             attribution=current_attribution(),
             request_id=_request_id(response),
+            cache_write_1h_tokens=cache_write_1h,
+            settles_event_id=settles_event_id,
+            stream_status=stream_status,
         )
         if state.prices is not None:
             priced = compute_cost(event, state.prices)
@@ -368,11 +396,11 @@ def _record_spend(
         state.detector.observe(event)
         if state.config.ledger_enabled:
             state.ledger.submit(event)
-        # The exact cost, for the caller to settle a dollar reservation
-        # against. ``None`` when the model could not be priced — a visible
-        # hole, not a zero.
-        breakdown = getattr(event, "cost", None)
-        return None if breakdown is None else breakdown.total_usd
+        # Returned so the caller can settle a dollar reservation against the
+        # exact cost, and so a streaming close can name this dispatch estimate
+        # as the record its terminal event supersedes. A model the catalog could
+        # not price leaves ``cost`` unset — a visible hole, not a zero.
+        return event
     except Exception:
         state.ledger_errors += 1
         return None
@@ -399,13 +427,13 @@ def _model_for(usage: object, body: object) -> str:
 
 def _tokens_for(
     usage: object, estimated_tokens: int
-) -> tuple[int, int, int, int, bool]:
+) -> tuple[int, int, int, int, int, bool]:
     """Map a :class:`~backstop.extract.TokenUsage` (or its absence) onto an event.
 
-    Returns ``(input, output, cache_read, cache_write, estimated)``. The second
-    element of the pair is ``True`` whenever the numbers are not a provider
-    measurement of the split, which is the case for a missing usage, an
-    aggregate-only usage, and every streaming request.
+    Returns ``(input, output, cache_read, cache_write, cache_write_1h,
+    estimated)``. The last element is ``True`` whenever the numbers are not a
+    provider measurement of the split, which is the case for a missing usage, an
+    aggregate-only usage, and every streaming dispatch estimate.
     """
     split = getattr(usage, "split", False)
     if usage is not None and split:
@@ -414,17 +442,18 @@ def _tokens_for(
             usage.output_tokens,
             usage.cache_read_tokens,
             usage.cache_write_tokens,
+            getattr(usage, "cache_write_1h_tokens", 0),
             False,
         )
     if usage is not None:
         # An aggregate with no split beside it. The total is a measurement; where
         # it came from is not, so the whole magnitude lands on input and the
         # record is flagged.
-        return (usage.total, 0, 0, 0, True)
+        return (usage.total, 0, 0, 0, 0, True)
     # No usage at all: the local floor, which is what the reservation was made
     # from. Recorded so the request is visible in the chargeback as an estimate
     # rather than absent from it as though it were free.
-    return (max(0, estimated_tokens), 0, 0, 0, True)
+    return (max(0, estimated_tokens), 0, 0, 0, 0, True)
 
 
 def _request_id(response: httpx.Response) -> str | None:
@@ -623,6 +652,29 @@ class BackstopTransport:
 
             if streaming:
                 success = response.status_code < 400
+                # The dispatch estimate is recorded below and the terminal
+                # record is written when the stream closes. This list is the
+                # one-slot link between the two: the close callback runs after
+                # this scope has moved on, so it cannot take the event as an
+                # argument without the transport owning the streaming module's
+                # signature.
+                dispatched: list[SpendEvent | None] = [None]
+
+                def settle_stream(usage: object, stream_status: str) -> None:
+                    provisional = dispatched[0]
+                    _record_spend_if_enabled(
+                        self.state,
+                        request,
+                        body=body,
+                        meta=meta,
+                        response=response,
+                        tracker=tracker,
+                        success=success,
+                        usage=usage,
+                        settles_event_id=None if provisional is None else provisional.event_id,
+                        stream_status=stream_status,
+                    )
+
                 setup_streaming(
                     response,
                     self.state,
@@ -630,6 +682,7 @@ class BackstopTransport:
                     success=success,
                     tenant_budget=tenant_budget,
                     created_at=tracker.created_at,
+                    settle=settle_stream,
                 )
                 # Record at dispatch, not at consumption: the point is to release
                 # the half-open probe, not to measure stream lifetime. Skipping
@@ -640,8 +693,9 @@ class BackstopTransport:
                 # The stream has not been read, so there is no provider usage to
                 # record; the event says so rather than claiming a measurement.
                 # Recorded here, beside the circuit outcome, for the same reason
-                # the outcome is: at dispatch, not at consumption.
-                _record_spend_if_enabled(
+                # the outcome is: at dispatch, not at consumption. The terminal
+                # record named by ``settle_stream`` supersedes this one.
+                dispatched[0] = _record_spend_if_enabled(
                     self.state,
                     request,
                     body=body,
@@ -670,15 +724,17 @@ class BackstopTransport:
                 # to settle the dollar reservation against. Both read the same
                 # response, so the ledger and the budget never disagree about
                 # what a request cost.
-                actual_usd = _record_spend_if_enabled(
-                    self.state,
-                    request,
-                    body=body,
-                    meta=meta,
-                    response=response,
-                    tracker=tracker,
-                    success=success,
-                    usage=usage_split,
+                actual_usd = _settled_usd(
+                    _record_spend_if_enabled(
+                        self.state,
+                        request,
+                        body=body,
+                        meta=meta,
+                        response=response,
+                        tracker=tracker,
+                        success=success,
+                        usage=usage_split,
+                    )
                 )
                 _reconcile(
                     tenant_budget,
@@ -848,16 +904,18 @@ class BackstopTransport:
             success = response.status_code < 400
             # The spend record runs first, so its exact cost settles the
             # dollar reservation.
-            actual_usd = _record_spend_if_enabled(
-                self.state,
-                fb_request,
-                body=_json_body(fb_request),
-                meta=meta,
-                response=response,
-                tracker=tracker,
-                success=success,
-                usage=usage_split,
-                outcome="fallback",
+            actual_usd = _settled_usd(
+                _record_spend_if_enabled(
+                    self.state,
+                    fb_request,
+                    body=_json_body(fb_request),
+                    meta=meta,
+                    response=response,
+                    tracker=tracker,
+                    success=success,
+                    usage=usage_split,
+                    outcome="fallback",
+                )
             )
             _reconcile(
                 tenant_budget,
@@ -1083,6 +1141,26 @@ class AsyncBackstopTransport:
 
             if streaming:
                 success = response.status_code < 400
+                # Async twin of the sync branch: the dispatch estimate and the
+                # terminal record are linked through this one slot because the
+                # close callback runs after this scope has moved on.
+                dispatched: list[SpendEvent | None] = [None]
+
+                def settle_stream(usage: object, stream_status: str) -> None:
+                    provisional = dispatched[0]
+                    _record_spend_if_enabled(
+                        self.state,
+                        request,
+                        body=body,
+                        meta=meta,
+                        response=response,
+                        tracker=tracker,
+                        success=success,
+                        usage=usage,
+                        settles_event_id=None if provisional is None else provisional.event_id,
+                        stream_status=stream_status,
+                    )
+
                 await async_setup_streaming(
                     response,
                     self.state,
@@ -1090,6 +1168,7 @@ class AsyncBackstopTransport:
                     success=success,
                     tenant_budget=tenant_budget,
                     created_at=tracker.created_at,
+                    settle=settle_stream,
                 )
                 # Async twin of the sync branch: record at dispatch so the
                 # half-open probe is released by a stream that set up cleanly.
@@ -1097,8 +1176,8 @@ class AsyncBackstopTransport:
                 usage = None
                 # Async twin of the sync branch: recorded at dispatch beside the
                 # circuit outcome, with no provider usage available because the
-                # stream has not been read.
-                _record_spend_if_enabled(
+                # stream has not been read. The terminal record supersedes it.
+                dispatched[0] = _record_spend_if_enabled(
                     self.state,
                     request,
                     body=body,
@@ -1122,15 +1201,17 @@ class AsyncBackstopTransport:
                 # to settle the dollar reservation against. Both read the same
                 # response, so the ledger and the budget never disagree about
                 # what a request cost.
-                actual_usd = _record_spend_if_enabled(
-                    self.state,
-                    request,
-                    body=body,
-                    meta=meta,
-                    response=response,
-                    tracker=tracker,
-                    success=success,
-                    usage=usage_split,
+                actual_usd = _settled_usd(
+                    _record_spend_if_enabled(
+                        self.state,
+                        request,
+                        body=body,
+                        meta=meta,
+                        response=response,
+                        tracker=tracker,
+                        success=success,
+                        usage=usage_split,
+                    )
                 )
                 await _areconcile(
                     tenant_budget,
@@ -1291,16 +1372,18 @@ class AsyncBackstopTransport:
             success = response.status_code < 400
             # Async twin of the sync branch: the spend record runs first, so
             # its exact cost settles the dollar reservation.
-            actual_usd = _record_spend_if_enabled(
-                self.state,
-                fb_request,
-                body=_json_body(fb_request),
-                meta=meta,
-                response=response,
-                tracker=tracker,
-                success=success,
-                usage=usage_split,
-                outcome="fallback",
+            actual_usd = _settled_usd(
+                _record_spend_if_enabled(
+                    self.state,
+                    fb_request,
+                    body=_json_body(fb_request),
+                    meta=meta,
+                    response=response,
+                    tracker=tracker,
+                    success=success,
+                    usage=usage_split,
+                    outcome="fallback",
+                )
             )
             await _areconcile(
                 tenant_budget,

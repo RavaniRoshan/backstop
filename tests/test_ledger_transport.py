@@ -34,6 +34,7 @@ from backstop.ledger import (
     NullSink,
     SpendEvent,
     attribution,
+    collapse_settlements,
 )
 from backstop.pricing_catalog import PriceCatalog
 from backstop.state import BackstopState
@@ -442,7 +443,7 @@ def test_the_event_round_trips_through_the_ledger_wire_form(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_a_streaming_request_is_recorded_once_at_stream_setup():
+def test_a_streaming_request_writes_an_estimate_then_settles_it():
     state = _state(_ledger_config())
     sse = b'data: {"type":"content_block_delta","delta":{"text":"hi"}}\n\ndata: [DONE]\n\n'
 
@@ -453,14 +454,26 @@ def test_a_streaming_request_is_recorded_once_at_stream_setup():
         streamed = client.post("/v1/chat/completions", json={**OPENAI_BODY, "stream": True})
         assert streamed.status_code == 200
         streamed.close()
-    (event,) = _events(state)
-    assert event.outcome == "success"
-    assert event.provider == "openai"
+    # The dispatch estimate is written at setup; closing the unread stream
+    # settles it with no usage captured.
+    assert len(_events(state)) == 2
+    provisional, terminal = _events(state)
+    assert provisional.outcome == "success"
+    assert provisional.provider == "openai"
     # No usage block has been read at stream setup — the stream has not been
     # consumed — so the record says so rather than claiming a measurement.
-    assert event.estimated is True
-    assert event.input_tokens > 0
-    assert event.model == "gpt-4o"
+    assert provisional.estimated is True
+    assert provisional.input_tokens > 0
+    assert provisional.model == "gpt-4o"
+    assert provisional.settles_event_id is None
+    assert provisional.stream_status is None
+    # The terminal record is the only one that counts as the payment. A stream
+    # closed before it ran out is labelled ``cancelled`` so a reader never has
+    # to guess whether the missing usage is a zero bill.
+    assert terminal.settles_event_id == provisional.event_id
+    assert terminal.stream_status == "cancelled"
+    assert terminal.estimated is True
+    assert collapse_settlements(_events(state)) == [terminal]
 
 
 def test_a_failed_stream_is_recorded_as_an_error():
@@ -714,9 +727,16 @@ async def test_async_records_a_streaming_request():
         streamed = await client.post("/v1/chat/completions", json={**OPENAI_BODY, "stream": True})
         assert streamed.status_code == 200
         await streamed.aclose()
-    (event,) = _events(state)
-    assert event.outcome == "success"
-    assert event.estimated is True
+    provisional, terminal = _events(state)
+    assert provisional.outcome == "success"
+    assert provisional.estimated is True
+    assert terminal.settles_event_id == provisional.event_id
+    # The mock transport buffers the SSE body, so the terminal record settles
+    # from the provider's own usage block rather than the dispatch estimate.
+    assert terminal.stream_status == "complete"
+    assert terminal.estimated is False
+    assert (terminal.input_tokens, terminal.output_tokens) == (5, 2)
+    assert collapse_settlements(_events(state)) == [terminal]
 
 
 @pytest.mark.anyio

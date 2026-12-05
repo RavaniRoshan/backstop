@@ -39,6 +39,7 @@ export const releases: Release[] = [
       "A runtime console covering budgets, policies, requests, live traces, circuit breakers, concurrency, providers, alerts and settings.",
       "A deterministic playground and a first-run path that teach enforcement without pretending to be live telemetry.",
       "This changelog page: the release timeline, linked to the notes committed in the repository.",
+      "A streamed request settles once at its final usage: the dispatch estimate and the terminal record are folded by the export, the reconciliation, the detector and the CLI, with a status that says whether the usage was complete, cancelled, partial or missing.",
     ],
     href: `${notes}#unreleased`,
   },

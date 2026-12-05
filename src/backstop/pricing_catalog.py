@@ -225,6 +225,13 @@ MODEL_ALIASES: Mapping[str, str] = MappingProxyType(
 #: override, and both outrank this table.
 BUNDLED_EFFECTIVE_FROM = "2026-09-26"
 
+#: Anthropic bills a 1-hour cache write at twice the model's base input rate
+#: (its 5-minute write is 1.25x). The catalog carries one cache-write column, so
+#: the 1-hour portion of a cache write is priced by applying the documented
+#: multiplier to the winning entry's input rate. Where the provider reports no
+#: 1-hour split, this multiplier is never applied.
+ANTHROPIC_CACHE_WRITE_1H_MULTIPLIER = Decimal("2")
+
 # model, provider, input, output, cache read, cache write -- all USD per 1M tokens.
 #
 # Transcribed 2026-09-26 from the published rate cards:
@@ -853,6 +860,10 @@ class CostBreakdown:
     price_source: str
     estimated_tokens: bool
     priced_components: frozenset[str]
+    #: The date of the rate card the winning price came from, so a figure in an
+    #: export can be tied to the list it was billed at. Empty only on a 1.0
+    #: ledger line written before this field existed.
+    rate_effective_from: str = ""
 
     def __post_init__(self) -> None:
         for name in ("input_usd", "output_usd", "cache_read_usd", "cache_write_usd", "total_usd"):
@@ -878,6 +889,12 @@ class CostBreakdown:
             raise TypeError(
                 "estimated_tokens must be a bool, got "
                 f"{type(self.estimated_tokens).__name__} {self.estimated_tokens!r}"
+            )
+        if not isinstance(self.rate_effective_from, str):
+            raise TypeError(
+                "rate_effective_from must be a str, got "
+                f"{type(self.rate_effective_from).__name__} "
+                f"{self.rate_effective_from!r}"
             )
         components = self.priced_components
         if not isinstance(components, (frozenset, set)):
@@ -916,6 +933,7 @@ class CostBreakdown:
             "priced_components": [
                 name for name in COST_COMPONENTS if name in self.priced_components
             ],
+            "rate_effective_from": self.rate_effective_from,
         }
 
     @classmethod
@@ -938,11 +956,15 @@ class CostBreakdown:
                 f"unknown CostBreakdown field(s) {unknown}; the schema declares "
                 f"{sorted(declared)}"
             )
-        missing = sorted(declared - set(payload))
+        # ``rate_effective_from`` was added after the first ledger lines were
+        # written, so it is optional on read and defaults to "". Every other
+        # field stays required.
+        optional = {"rate_effective_from"}
+        missing = sorted(declared - set(payload) - optional)
         if missing:
             raise ValueError(
                 f"missing CostBreakdown field(s) {missing}; every recorded line "
-                "carries all of them"
+                "carries all but the optional rate date"
             )
         components = payload["priced_components"]
         if not isinstance(components, (list, tuple)):
@@ -968,6 +990,7 @@ class CostBreakdown:
             price_source=payload["price_source"],
             estimated_tokens=payload["estimated_tokens"],
             priced_components=frozenset(components),
+            rate_effective_from=payload.get("rate_effective_from", ""),
         )
 
 
@@ -1105,6 +1128,12 @@ def _breakdown(
             rate = entry.rate(component)
             if rate is not None:
                 priced.add(component)
+            if component == "cache_write":
+                # A cache write can carry two TTLs at two rates. The event keeps
+                # the full cache-write count and the 1-hour portion of it; the
+                # remainder is the short-TTL write.
+                amounts[component] = _cache_write_amount(event, entry)
+                continue
             amounts[component] = _amount(getattr(event, _TOKEN_FIELDS[component]), rate)
         # Summing the four quantised components is exact at six decimal places, so
         # requantising is a no-op and the total always equals its parts.
@@ -1119,7 +1148,27 @@ def _breakdown(
             price_source=price_source,
             estimated_tokens=event.estimated,
             priced_components=frozenset(priced),
+            rate_effective_from=entry.effective_from,
         )
+
+
+def _cache_write_amount(event: "SpendEvent", entry: PriceEntry) -> Decimal:
+    """Bill a cache write, splitting the 1-hour TTL at its documented rate.
+
+    No 1-hour split, or no base rate, takes the same path the catalog always
+    took: one multiplication at the cache-write rate. When the provider did
+    report a 1-hour portion, that portion is priced at
+    :data:`ANTHROPIC_CACHE_WRITE_1H_MULTIPLIER` times the entry's input rate,
+    and the rest at the cache-write rate. The two products are each quantised
+    and summed, so the total stays exact at six places.
+    """
+    total_tokens = event.cache_write_tokens
+    one_hour = event.cache_write_1h_tokens
+    rate = entry.cache_write_per_mtok_usd
+    if one_hour <= 0:
+        return _amount(total_tokens, rate)
+    one_hour_rate = entry.input_per_mtok_usd * ANTHROPIC_CACHE_WRITE_1H_MULTIPLIER
+    return _amount(total_tokens - one_hour, rate) + _amount(one_hour, one_hour_rate)
 
 
 def compute_cost(

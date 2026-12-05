@@ -1809,3 +1809,68 @@ def test_no_module_in_the_package_claims_a_counter_it_does_not_have():
         if "increments" in line and "counter" in line
     ]
     assert not offenders, f"docstrings promise a counter that does not exist: {offenders}"
+
+
+# ---------------------------------------------------------------------------
+# Anthropic's two cache-write TTLs
+# ---------------------------------------------------------------------------
+
+
+def test_a_one_hour_cache_write_is_priced_at_twice_the_input_rate():
+    # claude-sonnet-5: 2.00 in, cache write 2.50 for the 5-minute TTL, and the
+    # 1-hour TTL is billed at 2x the input rate (4.00). 1,000 written tokens of
+    # which 400 are 1-hour: 600 * 2.50 + 400 * 4.00 = 0.001500 + 0.001600.
+    cost = compute_cost(
+        make_event(
+            model="claude-sonnet-5",
+            input_tokens=0,
+            output_tokens=0,
+            cache_write_tokens=1_000,
+            cache_write_1h_tokens=400,
+        ),
+        PriceCatalog(),
+    )
+    assert cost is not None
+    assert cost.cache_write_usd == Decimal("0.003100")
+
+
+def test_a_fully_one_hour_write_prices_the_whole_amount_at_the_long_rate():
+    cost = compute_cost(
+        make_event(
+            model="claude-sonnet-5",
+            input_tokens=0,
+            output_tokens=0,
+            cache_write_tokens=500,
+            cache_write_1h_tokens=500,
+        ),
+        PriceCatalog(),
+    )
+    assert cost is not None
+    assert cost.cache_write_usd == Decimal("0.002000")
+
+
+def test_no_one_hour_split_keeps_the_single_cache_write_rate():
+    cost = compute_cost(
+        make_event(
+            model="claude-sonnet-5",
+            input_tokens=0,
+            output_tokens=0,
+            cache_write_tokens=1_000,
+            cache_write_1h_tokens=0,
+        ),
+        PriceCatalog(),
+    )
+    assert cost is not None
+    assert cost.cache_write_usd == Decimal("0.002500")
+
+
+def test_a_price_breakdown_carries_the_rate_effective_date():
+    cost = compute_cost(make_event(model="claude-sonnet-5"), PriceCatalog())
+    assert cost is not None
+    assert cost.rate_effective_from == "2026-09-26"
+    assert cost.to_dict()["rate_effective_from"] == "2026-09-26"
+
+
+def test_an_unpriced_event_has_no_effective_date_because_it_has_no_rate():
+    cost = compute_cost(make_event(model="house-model"), PriceCatalog())
+    assert cost is None

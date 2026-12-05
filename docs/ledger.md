@@ -101,13 +101,15 @@ an existing `BackstopConfig()` is unchanged.
 
 One record per completed provider request. Frozen, validated on construction, and
 round-trippable: `SpendEvent.from_dict(SpendEvent(...).to_dict()) == SpendEvent(...)`.
-`schema_version` is the literal `"1.0"`.
+`schema_version` is the literal `"1.1"`. The reader also accepts `"1.0"` lines —
+a ledger written before streaming settlement still loads — and every write emits
+`"1.1"`, so reading and rewriting an old file upgrades it in place.
 
 | field | type | meaning |
 |---|---|---|
 | `event_id` | `str` | 32 lowercase hex characters, a version-4 UUID written directly into random bytes |
 | `occurred_at` | `str` | RFC 3339 UTC with exactly six fractional digits: `2026-09-26T13:01:46.964576Z`. Fixed width, so string order is chronological order |
-| `schema_version` | `str` | `"1.0"` |
+| `schema_version` | `str` | `"1.1"` on write; `"1.0"` lines are still read |
 | `provider` | `str` | `openai` or `anthropic`, matched from the request host. A host that is neither is `unknown`, which is therefore unpriced |
 | `model` | `str` | what the **response** reported, not what the request asked for — a measurement of what was billed |
 | `endpoint` | `str` | the full request URL, normalised: no query string, no fragment, no `user:pass@`. A credential-shaped query parameter is recorded as `?<redacted>` so the reader can see one was there without the value being stored |
@@ -117,6 +119,9 @@ round-trippable: `SpendEvent.from_dict(SpendEvent(...).to_dict()) == SpendEvent(
 | `output_tokens` | `int` | completion tokens |
 | `cache_read_tokens` | `int` | cached prompt tokens read |
 | `cache_write_tokens` | `int` | prompt tokens written to the cache |
+| `cache_write_1h_tokens` | `int` | the 1-hour-TTL subset of `cache_write_tokens`, when Anthropic reports it. A **subset**, never an additional count; zero for every provider that does not publish the split. Optional on read, so a `1.0` line loads as `0` |
+| `settles_event_id` | `str \| None` | on a streamed request's terminal record: the `event_id` of the dispatch estimate it replaces in a total. Optional on read |
+| `stream_status` | `str \| None` | on a terminal record: `complete`, `cancelled`, `partial` or `missing`. `None` on every non-streaming record. Optional on read |
 | `latency_ms` | `float` | wall clock from entering the transport to this record |
 | `retries` | `int` | attempts after the first |
 | `estimated` | `bool` | `True` when the token counts are a local floor rather than a provider report. **Read this before any total** |
@@ -126,9 +131,46 @@ round-trippable: `SpendEvent.from_dict(SpendEvent(...).to_dict()) == SpendEvent(
 
 The four token counts are validated as `int` and `>= 0` on construction — `True`
 is refused by name, because `bool` is an `int` subclass. A persisted line must
-carry *exactly* the 18 declared fields: an unknown key and a missing key are both
+carry *exactly* the 21 declared fields, except that the three added at `1.1`
+(`cache_write_1h_tokens`, `settles_event_id`, `stream_status`) are optional when
+reading a `1.0` line. An unknown key and a missing required key are both
 `ValueError`s naming every offender, so a typo or a truncation cannot reload as
 plausible data.
+
+### A streamed request is on disk twice and counted once
+
+A streamed request writes a provisional event at dispatch — priced from the
+estimated input and a zero output — and a terminal event when the stream closes,
+priced from the provider's final usage. The terminal record names the
+provisional in `settles_event_id`, and every surface that totals money or
+requests folds the two with
+[`collapse_settlements`](../src/backstop/ledger/export.py): the charge-back
+export, the statement reconciliation, the runaway detector's window and the
+`backstop` CLI's ledger reads. The provisional is what admission decided on, so
+it stays on disk; deleting it would erase the evidence, and counting it again
+would charge the request twice.
+
+A provisional with no terminal record is kept and stays `estimated=True`: its
+stream never closed, and its estimate is the only evidence the request was
+dispatched.
+
+`stream_status` says how much the final usage can be trusted:
+
+| status | meaning |
+|---|---|
+| `complete` | the stream was exhausted and its usage block was parsed |
+| `cancelled` | the response was closed before the stream was exhausted, so whatever usage the provider had already sent is all there is |
+| `partial` | the capture bound (`CAPTURE_LIMIT`, one mebibyte) was reached, so the usage footer may have been lost; the record carries the estimate |
+| `missing` | the stream ended cleanly and carried no usage block, so the record carries the local estimate as a floor |
+
+Capture is bounded by design: a stream that never ends would otherwise hold the
+process heap for as long as it runs. A stream that outgrows the bound settles as
+`partial`, never as `complete`.
+
+`CostBreakdown.rate_effective_from` carries the date of the rate card that
+priced an event, beside `price_source`, so a figure can be tied to the list it
+was billed at. It is a per-event field; a charge-back group that spans two price
+dates reports `price_source` and leaves the date to the events.
 
 `Attribution` fields, all optional: `team`, `agent`, `session`, `task`,
 `feature`, `surface`, `customer`, `tenant`, `environment`, `repo`, `cost_center`,
@@ -671,13 +713,19 @@ raises, and a state whose ledger is not a writer at all.
   somebody notices it is wrong. `effective_from` exists on `PriceEntry` but is not
   a charge-back column today. If a total drifts from your invoice in one
   direction only, that is a rate, not a token-count bug.
-- **The Anthropic cache-write rate is the 5-minute tier.** The schema has one
-  `cache_write_per_mtok_usd` field and Anthropic publishes two (5-minute at 1.25×
-  base input, 1-hour at 2×). A deployment on a **1-hour cache TTL is
-  under-counted** on its cache writes by ~37.5% of that component — and nothing in
-  the record reveals it, because `cache_write` *is* in `priced_components`: the row
-  looks fully priced. This is a silent under-count, which is the worst failure
-  class here, and it is the top open item in `docs/planning/07-risks-and-killshots.md`.
+- **A cache write is split by TTL only when the provider reports the split.**
+  Anthropic publishes two cache-write rates (5-minute at 1.25× base input,
+  1-hour at 2×). When the response reports `cache_creation.ephemeral_1h_input_tokens`,
+  that portion is priced at 2× the entry's input rate and the remainder at the
+  catalog's cache-write rate, and the event carries the split in
+  `cache_write_1h_tokens`. When the provider reports no split — an older API
+  shape, or a provider with one cache rate — the whole count is priced at the
+  catalog's single cache-write column, which is the 5-minute tier. A
+  **1-hour-only deployment against a response that omits the split** is therefore
+  under-counted on that component, and `cache_write` still appears in
+  `priced_components`, so the row looks fully priced. The split is proven
+  against synthetic SSE, not a live provider response; a live capture is in
+  `KNOWN_LIMITATIONS.md`.
 - **Three of the six outcomes never reach a ledger.** `circuit_open`,
   `budget_denied` and `queue_timeout` describe requests that never reached a
   provider: they have no usage report and no dollars, and a row for one would
@@ -688,11 +736,17 @@ raises, and a state whose ledger is not a writer at all.
   `budget_exceeded` / `rate_limited` counters, the
   `requests{outcome=circuit_open|exception}` breakdown, and the audit log's
   `deny` records.
-- **A streaming request is a floor, not a measurement.** There is no usage report
-  at stream setup, so the event is recorded at dispatch with
+- **A stream's dispatch estimate is a floor, and its terminal record says how
+  good the measurement is.** At dispatch the provisional event carries
   `estimated=True`, `input_tokens` set to the pre-flight estimate and
-  `output_tokens=0`. That is a visible, filterable understatement rather than a
-  confident wrong split.
+  `output_tokens=0`; when the stream closes a terminal record carries the
+  provider's final usage and names the provisional in `settles_event_id`. The
+  terminal record's `stream_status` says whether the usage is final
+  (`complete`), was cut short (`cancelled`), may have been lost past the capture
+  bound (`partial`) or never arrived (`missing`); the last three keep the
+  estimate and stay `estimated=True`. The fold is defined above. A streamed
+  request validated only against synthetic SSE, not against a live provider, is
+  the remaining gap recorded in `KNOWN_LIMITATIONS.md`.
 - **A request host that is neither provider is unpriced.** The provider is
   matched from the request URL, and a host that names neither `api.openai.com` nor
   `api.anthropic.com` is recorded as `provider="unknown"` and left unpriced —

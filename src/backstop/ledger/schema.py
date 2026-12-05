@@ -36,6 +36,8 @@ __all__ = [
     "OUTCOMES",
     "PRIORITIES",
     "SCHEMA_VERSION",
+    "STREAM_STATUSES",
+    "SUPPORTED_SCHEMA_VERSIONS",
     "SECRET_QUERY_RE",
     "UNKNOWN_ENDPOINT",
     "Attribution",
@@ -48,8 +50,33 @@ __all__ = [
     "utc_now",
 ]
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
+
+#: Every version this reader accepts. ``1.0`` lines predate the streaming
+#: settlement fields and are still read by tests and by ledgers written before
+#: the upgrade; ``1.1`` adds them. A writer always emits :data:`SCHEMA_VERSION`.
+SUPPORTED_SCHEMA_VERSIONS: tuple[str, ...] = ("1.0", "1.1")
+
 PRIORITIES: tuple[str, ...] = ("critical", "default", "background")
+
+#: What a streamed request's terminal record says happened to the stream. It is
+#: ``None`` on every non-streaming record, because a request that was read in
+#: full has no streaming state to describe.
+#:
+#: * ``complete`` — the consumer exhausted the iterator and the provider's final
+#:   usage block was parsed.
+#: * ``cancelled`` — the response was closed before the iterator was exhausted,
+#:   so whatever usage the provider had already sent is all there is.
+#: * ``partial`` — the stream was consumed, but its bytes outgrew the capture
+#:   bound and the usage block may have been lost; the record carries the
+#:   estimate and says so.
+#: * ``missing`` — the stream closed cleanly and carried no usage block, so the
+#:   record carries the local estimate as a floor.
+STREAM_STATUSES: tuple[str, ...] = ("complete", "cancelled", "partial", "missing")
+
+#: Fields a ``1.0`` line does not carry. They are optional on read, so an older
+#: ledger stays readable; every other field is still required.
+_ADDED_IN_1_1 = ("cache_write_1h_tokens", "settles_event_id", "stream_status")
 
 #: Every outcome a spend event is allowed to carry. This is the *vocabulary*, and
 #: it is deliberately wider than what Backstop produces — see
@@ -100,6 +127,7 @@ _COUNT_FIELDS = (
     "output_tokens",
     "cache_read_tokens",
     "cache_write_tokens",
+    "cache_write_1h_tokens",
     "retries",
 )
 
@@ -414,6 +442,20 @@ class SpendEvent:
     retries: int = 0
     cost: "CostBreakdown | None" = None
     request_id: str | None = None
+    #: The 1-hour-TTL portion of ``cache_write_tokens``, when Anthropic reported
+    #: it. It is a *subset* of the cache-write count, never an additional one:
+    #: the total stays in ``cache_write_tokens`` so a reader that predates this
+    #: field still sees the full charge, and pricing splits the two at their
+    #: published rates. Zero for every provider that does not publish the split.
+    cache_write_1h_tokens: int = 0
+    #: Set on the terminal record of a streamed request: the ``event_id`` of the
+    #: dispatch-time estimate it replaces in a total. Aggregators count the
+    #: provisional record and this one exactly once between them — see
+    #: :func:`backstop.ledger.export.collapse_settlements`.
+    settles_event_id: str | None = None
+    #: One of :data:`STREAM_STATUSES` on a streamed request's terminal record,
+    #: ``None`` otherwise.
+    stream_status: str | None = None
 
     def __post_init__(self) -> None:
         # The transport builds one of these per request, so every check below is
@@ -470,6 +512,37 @@ class SpendEvent:
             raise ValueError(
                 f"outcome must be one of {list(OUTCOMES)}, got {self.outcome!r}"
             )
+        if not isinstance(self.stream_status, str) and self.stream_status is not None:
+            raise TypeError(
+                "stream_status must be a str or None, got "
+                f"{type(self.stream_status).__name__} {self.stream_status!r}"
+            )
+        if self.stream_status is not None and self.stream_status not in STREAM_STATUSES:
+            raise ValueError(
+                f"stream_status must be one of {list(STREAM_STATUSES)} or None, "
+                f"got {self.stream_status!r}"
+            )
+        if self.cache_write_1h_tokens > self.cache_write_tokens:
+            raise ValueError(
+                "cache_write_1h_tokens is a subset of cache_write_tokens, but "
+                f"{self.cache_write_1h_tokens} > {self.cache_write_tokens}"
+            )
+        if not isinstance(self.settles_event_id, str) and self.settles_event_id is not None:
+            raise TypeError(
+                "settles_event_id must be a str or None, got "
+                f"{type(self.settles_event_id).__name__} {self.settles_event_id!r}"
+            )
+        if isinstance(self.settles_event_id, str):
+            if not EVENT_ID_RE.match(self.settles_event_id):
+                raise ValueError(
+                    "settles_event_id must be 32 lowercase hex characters, got "
+                    f"{self.settles_event_id!r}"
+                )
+            if self.settles_event_id == self.event_id:
+                raise ValueError(
+                    "settles_event_id must name a different event; an event "
+                    "cannot settle itself"
+                )
         if not isinstance(self.request_id, str) and self.request_id is not None:
             raise TypeError(
                 "request_id must be a str or None, got "
@@ -498,9 +571,19 @@ class SpendEvent:
                 "schema_version must be a str, got "
                 f"{type(self.schema_version).__name__} {self.schema_version!r}"
             )
-        if self.schema_version != SCHEMA_VERSION:
+        if self.schema_version not in SUPPORTED_SCHEMA_VERSIONS:
             raise ValueError(
-                f"schema_version must be {SCHEMA_VERSION!r}, got {self.schema_version!r}"
+                f"schema_version must be one of {list(SUPPORTED_SCHEMA_VERSIONS)}, "
+                f"got {self.schema_version!r}"
+            )
+        if self.schema_version == "1.0" and (
+            self.settles_event_id is not None
+            or self.stream_status is not None
+            or self.cache_write_1h_tokens
+        ):
+            raise ValueError(
+                "a 1.0 record cannot carry the 1.1 fields; write it as "
+                f"{SCHEMA_VERSION!r} instead"
             )
         # A frozen dataclass refuses assignment, so the normalised endpoint is
         # written exactly once, here; the record is immutable from this point on
@@ -516,7 +599,10 @@ class SpendEvent:
         return {
             "event_id": self.event_id,
             "occurred_at": self.occurred_at,
-            "schema_version": self.schema_version,
+            # A rewrite always emits the current version, so a 1.0 line read
+            # and written back upgrades in place rather than persisting an old
+            # version alongside fields only 1.1 declares.
+            "schema_version": SCHEMA_VERSION,
             "provider": self.provider,
             "model": self.model,
             "endpoint": self.endpoint,
@@ -532,16 +618,21 @@ class SpendEvent:
             "attribution": self.attribution.to_dict(),
             "cost": None if self.cost is None else cost_to_dict(self.cost),
             "request_id": self.request_id,
+            "cache_write_1h_tokens": self.cache_write_1h_tokens,
+            "settles_event_id": self.settles_event_id,
+            "stream_status": self.stream_status,
         }
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "SpendEvent":
         """Rebuild an event from :meth:`to_dict` output, running validation again.
 
-        The payload must carry exactly the declared fields. An undeclared key is
-        an error rather than a field to ignore, and a missing one is an error
-        rather than a default: a typo in a persisted line, or a truncated one,
-        would otherwise reload as plausible-looking data.
+        The payload must carry every field declared at schema 1.0; the three
+        fields added in 1.1 are optional so a line written before the upgrade
+        still loads. An undeclared key is an error rather than a field to
+        ignore, and a missing required one is an error rather than a default: a
+        typo in a persisted line, or a truncated one, would otherwise reload as
+        plausible-looking data.
         """
         if not isinstance(payload, dict):
             raise TypeError(f"payload must be a mapping, got {type(payload).__name__}")
@@ -553,11 +644,15 @@ class SpendEvent:
                 f"unknown SpendEvent field(s) {unknown}; the schema declares "
                 f"{sorted(declared)}"
             )
-        missing = sorted(declared - present)
+        # The three 1.1 fields are optional on read, so a ledger written before
+        # the upgrade still loads; every other field stays required, because a
+        # truncated line would otherwise reload as plausible-looking data.
+        optional = set(_ADDED_IN_1_1)
+        missing = sorted(declared - present - optional)
         if missing:
             raise ValueError(
                 f"missing SpendEvent field(s) {missing}; every recorded line "
-                f"carries all {len(declared)} fields"
+                f"carries all {len(declared - optional)} required fields"
             )
         attribution_payload = payload["attribution"] or {}
         if not isinstance(attribution_payload, dict):
@@ -588,6 +683,9 @@ class SpendEvent:
             attribution=Attribution.from_fields(**attribution_payload),
             cost=cost,
             request_id=payload["request_id"],
+            cache_write_1h_tokens=payload.get("cache_write_1h_tokens", 0),
+            settles_event_id=payload.get("settles_event_id"),
+            stream_status=payload.get("stream_status"),
         )
 
 

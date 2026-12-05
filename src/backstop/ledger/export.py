@@ -84,6 +84,7 @@ __all__ = [
     "TornWrite",
     "build_chargeback",
     "chargeback_totals",
+    "collapse_settlements",
     "columns",
     "delivery_report",
     "display_columns",
@@ -813,6 +814,49 @@ class _Bucket:
                 self.unpriced_components.add(component)
 
 
+def collapse_settlements(events: Iterable[SpendEvent]) -> list[SpendEvent]:
+    """Return ``events`` with each streamed estimate folded into its terminal record.
+
+    A streamed request writes a *provisional* event at dispatch, priced from the
+    estimated input and a zero output, and a *terminal* event when the stream
+    closes, priced from the provider's final usage. The terminal event names the
+    provisional in ``settles_event_id``. Both records are on disk on purpose — the
+    provisional is what admission decided on, and deleting it would erase the
+    evidence — but a report that added both would charge the request twice.
+
+    This is the one place that fold happens. A provisional whose ``event_id`` is
+    named by any terminal record is dropped; every other event passes through in
+    its original order. If two terminals name the same provisional — a retry that
+    settled twice, which the sink's per-reservation identity is meant to prevent —
+    only the last one survives, so the request is still counted once rather than
+    twice.
+
+    A provisional with **no** terminal record is kept: its stream never closed,
+    and its estimate is the only evidence the request was dispatched. It stays
+    ``estimated`` where a report can see it, which is the honest outcome — dropping
+    it would make an unaccounted request look like no request.
+
+    Purity: no clock, no I/O. The same input gives the same output.
+    """
+    ordered = list(events)
+    last_terminal: dict[str, int] = {}
+    for index, event in enumerate(ordered):
+        if event.settles_event_id:
+            last_terminal[event.settles_event_id] = index
+    if not last_terminal:
+        return ordered
+    kept: list[SpendEvent] = []
+    for index, event in enumerate(ordered):
+        if event.settles_event_id:
+            if last_terminal[event.settles_event_id] == index:
+                kept.append(event)
+            continue
+        if event.event_id in last_terminal:
+            continue
+        kept.append(event)
+    return kept
+
+
 @_exact_money
 def build_chargeback(
     events: Iterable[SpendEvent],
@@ -853,6 +897,7 @@ def build_chargeback(
     names = _check_group_by(group_by)
     if not isinstance(currency, str) or not currency.strip():
         raise ValueError(f"currency must be a non-empty str, got {currency!r}")
+    events = collapse_settlements(events)
     buckets: dict[tuple[str, ...], _Bucket] = {}
     for event in events:
         if not isinstance(event, SpendEvent):

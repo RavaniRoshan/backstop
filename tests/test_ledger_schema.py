@@ -162,13 +162,16 @@ def test_merge_with_an_empty_override_keeps_the_base():
 
 def test_event_defaults_match_the_schema():
     event = make_event()
-    assert event.schema_version == SCHEMA_VERSION == "1.0"
+    assert event.schema_version == SCHEMA_VERSION == "1.1"
     assert event.cache_read_tokens == 0
     assert event.cache_write_tokens == 0
+    assert event.cache_write_1h_tokens == 0
     assert event.latency_ms == 0.0
     assert event.retries == 0
     assert event.cost is None
     assert event.request_id is None
+    assert event.settles_event_id is None
+    assert event.stream_status is None
 
 
 def test_event_id_is_a_uuid4_hex_and_unique_per_event():
@@ -570,6 +573,9 @@ def test_to_dict_is_json_serialisable_in_schema_order():
         "attribution",
         "cost",
         "request_id",
+        "cache_write_1h_tokens",
+        "settles_event_id",
+        "stream_status",
     ]
     json.dumps(payload)
     assert payload["cost"] is None
@@ -673,6 +679,7 @@ COST_WIRE = {
     "price_source": "bundled",
     "estimated_tokens": False,
     "priced_components": ["input", "output"],
+    "rate_effective_from": "2026-09-26",
 }
 
 
@@ -1246,7 +1253,7 @@ def test_the_package_re_exports_the_schema_public_surface():
 def test_the_schema_constants_are_reachable_from_the_package():
     import backstop.ledger as package
 
-    assert package.SCHEMA_VERSION == "1.0"
+    assert package.SCHEMA_VERSION == "1.1"
     assert package.PRIORITIES == ("critical", "default", "background")
     assert package.OUTCOMES == (
         "success",
@@ -1371,14 +1378,18 @@ def test_a_non_string_field_never_reaches_a_derived_view():
 
 EVENT_FIELDS = tuple(SpendEvent.__dataclass_fields__)
 
+# Fields added in schema 1.1 are optional on read, so a 1.0 line still loads.
+ADDED_IN_1_1 = ("cache_write_1h_tokens", "settles_event_id", "stream_status")
+REQUIRED_FIELDS = tuple(name for name in EVENT_FIELDS if name not in ADDED_IN_1_1)
 
-@pytest.mark.parametrize("name", EVENT_FIELDS)
+
+@pytest.mark.parametrize("name", REQUIRED_FIELDS)
 def test_from_dict_refuses_a_missing_field(name):
     payload = make_event().to_dict()
     del payload[name]
     with pytest.raises(ValueError, match=name) as excinfo:
         SpendEvent.from_dict(payload)
-    assert str(len(EVENT_FIELDS)) in str(excinfo.value)
+    assert str(len(REQUIRED_FIELDS)) in str(excinfo.value)
 
 
 def test_from_dict_names_every_missing_field():
@@ -1548,3 +1559,92 @@ def test_every_get_ledger_call_in_shipped_code_is_inside_a_function():
                 eager.append(f"{path.relative_to(root)}:{node.lineno}")
 
     assert not eager, f"these modules call get_ledger() at import time: {eager}"
+
+
+# ---------------------------------------------------------------------------
+# Schema 1.1: the streaming settlement fields, and reading a 1.0 line
+# ---------------------------------------------------------------------------
+
+COST_WIRE_V1 = {
+    key: value for key, value in COST_WIRE.items() if key != "rate_effective_from"
+}
+
+
+def literal_v1_payload() -> dict[str, Any]:
+    """A 1.0 line exactly as a pre-upgrade writer emitted it.
+
+    The point is that it is *not* built by today's writer: it carries no 1.1
+    field and no ``rate_effective_from``, so it pins backward compatibility
+    against the old wire form rather than against a round-trip of the new one.
+    """
+    payload = make_event(cost=dict(COST_WIRE_V1)).to_dict()
+    payload["schema_version"] = "1.0"
+    for name in ("cache_write_1h_tokens", "settles_event_id", "stream_status"):
+        del payload[name]
+    return payload
+
+
+def test_a_literal_v1_line_still_loads():
+    event = SpendEvent.from_dict(literal_v1_payload())
+    assert event.schema_version == "1.0"
+    assert event.cache_write_1h_tokens == 0
+    assert event.settles_event_id is None
+    assert event.stream_status is None
+
+
+def test_a_v1_line_is_upgraded_when_rewritten():
+    event = SpendEvent.from_dict(literal_v1_payload())
+    payload = event.to_dict()
+    assert payload["schema_version"] == SCHEMA_VERSION == "1.1"
+    assert payload["cache_write_1h_tokens"] == 0
+    assert payload["settles_event_id"] is None
+    assert payload["stream_status"] is None
+    # The upgrade is stable: reading the rewritten line produces the same
+    # 1.1 wire form, so a second read never drifts.
+    assert SpendEvent.from_dict(payload).to_dict() == payload
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("cache_write_1h_tokens", 1),
+        ("settles_event_id", "0123456789abcdef0123456789abcdef"),
+        ("stream_status", "complete"),
+    ],
+)
+def test_a_1_0_line_cannot_carry_a_1_1_field(field, value):
+    payload = literal_v1_payload()
+    # A non-zero 1h count needs a valid cache-write total to be a subset of,
+    # so the test isolates the version rule rather than tripping the subset one.
+    if field == "cache_write_1h_tokens":
+        payload["cache_write_tokens"] = 5
+    payload[field] = value
+    with pytest.raises(ValueError, match=r"1\.1"):
+        SpendEvent.from_dict(payload)
+
+
+def test_an_event_cannot_settle_itself():
+    event_id = "0123456789abcdef0123456789abcdef"
+    with pytest.raises(ValueError, match="different event"):
+        make_event(event_id=event_id, settles_event_id=event_id)
+
+
+def test_a_settlement_must_name_a_valid_event_id():
+    with pytest.raises(ValueError, match="settles_event_id"):
+        make_event(settles_event_id="not-an-id")
+
+
+def test_one_hour_cache_tokens_cannot_exceed_the_cache_write_total():
+    with pytest.raises(ValueError, match="subset"):
+        make_event(cache_write_tokens=10, cache_write_1h_tokens=11)
+
+
+def test_an_unknown_stream_status_is_rejected():
+    with pytest.raises(ValueError, match="stream_status"):
+        make_event(stream_status="finished")
+
+
+@pytest.mark.parametrize("bad", [0, False, 1.5])
+def test_a_non_string_stream_status_is_rejected(bad):
+    with pytest.raises((TypeError, ValueError), match="stream_status"):
+        make_event(stream_status=bad)

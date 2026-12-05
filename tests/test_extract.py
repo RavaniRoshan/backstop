@@ -468,3 +468,98 @@ def test_response_usage_refuses_a_boolean_where_a_token_count_belongs():
     # hand one down.
     usage = response_usage(httpx.Response(200, json={"usage": {"total_tokens": True}}))
     assert usage is None
+
+
+# ---------------------------------------------------------------------------
+# Anthropic's cache-write TTL split
+# ---------------------------------------------------------------------------
+
+
+def test_anthropic_reports_the_one_hour_cache_write_split():
+    usage = response_usage(
+        httpx.Response(
+            200,
+            json={
+                "model": "claude-sonnet-5",
+                "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 1_000,
+                    "cache_read_input_tokens": 0,
+                    "cache_creation": {
+                        "ephemeral_5m_input_tokens": 600,
+                        "ephemeral_1h_input_tokens": 400,
+                    },
+                },
+            },
+        )
+    )
+    assert usage.cache_write_tokens == 1_000
+    assert usage.cache_write_1h_tokens == 400
+    # The TTL split never changes the total, so a reservation built on the
+    # arithmetic total is unaffected by pricing the two writes differently.
+    assert usage.total == 1_015
+
+
+def test_a_body_without_a_ttl_breakdown_reads_the_one_hour_count_as_zero():
+    usage = response_usage(
+        httpx.Response(
+            200,
+            json={
+                "model": "claude-sonnet-5",
+                "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 900,
+                    "cache_read_input_tokens": 0,
+                },
+            },
+        )
+    )
+    assert usage.cache_write_tokens == 900
+    assert usage.cache_write_1h_tokens == 0
+
+
+@pytest.mark.parametrize(
+    "breakdown",
+    ["1000", {"ephemeral_1h_input_tokens": "400"}, {"ephemeral_1h_input_tokens": -1}],
+)
+def test_a_malformed_ttl_breakdown_reads_as_the_conservative_zero(breakdown):
+    usage = response_usage(
+        httpx.Response(
+            200,
+            json={
+                "model": "claude-sonnet-5",
+                "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 900,
+                    "cache_read_input_tokens": 0,
+                    "cache_creation": breakdown,
+                },
+            },
+        )
+    )
+    assert usage.cache_write_1h_tokens == 0
+
+
+def test_a_one_hour_count_beyond_the_cache_write_total_is_clamped_to_it():
+    # A provider contradiction must not reach SpendEvent, which refuses a 1h
+    # count larger than the write total: the reader takes the total as the bound.
+    usage = response_usage(
+        httpx.Response(
+            200,
+            json={
+                "model": "claude-sonnet-5",
+                "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 0,
+                    "cache_creation": {"ephemeral_1h_input_tokens": 500},
+                },
+            },
+        )
+    )
+    assert usage.cache_write_tokens == 100
+    assert usage.cache_write_1h_tokens == 100

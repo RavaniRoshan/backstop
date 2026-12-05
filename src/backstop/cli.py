@@ -438,7 +438,12 @@ def _read_ledger_events(path: str) -> tuple[list, object] | None:
     except OSError as exc:
         print(f"error: cannot read ledger {path!r}: {exc}", file=sys.stderr)
         return None
-    return list(read.events), read
+    # One request, one event: a streamed request is on disk twice (the dispatch
+    # estimate and the terminal record that settles it), and every command that
+    # reads a ledger from here wants the folded view. The fold is recorded in the
+    # file itself, so this loses no evidence — a caller that wants the raw lines
+    # reads them with ``ledger_export.read_ledger`` directly.
+    return list(ledger_export.collapse_settlements(read.events)), read
 
 
 def _run_budget(args: argparse.Namespace) -> int:

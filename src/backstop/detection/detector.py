@@ -169,6 +169,17 @@ def signal_key(attribution: Attribution) -> str:
     )
 
 
+def _safe_id(event: Any, name: str) -> str:
+    """Read an optional identifier off an event, as a string or ``""``.
+
+    The detector accepts duck-typed events on purpose — it is a consumer of
+    whatever the caller records — so an event without identifiers is still a
+    valid sample; it simply cannot settle anything.
+    """
+    value = getattr(event, name, None)
+    return value if isinstance(value, str) else ""
+
+
 def _safe_number(value: Any) -> float:
     """Return ``value`` as a finite, non-negative float, or ``0.0``.
 
@@ -324,7 +335,17 @@ class _Sample:
     measurement.
     """
 
-    __slots__ = ("at", "input_tokens", "model", "priced", "retries", "total_tokens", "usd")
+    __slots__ = (
+        "at",
+        "event_id",
+        "input_tokens",
+        "model",
+        "priced",
+        "retries",
+        "settles",
+        "total_tokens",
+        "usd",
+    )
 
     def __init__(
         self,
@@ -335,6 +356,8 @@ class _Sample:
         input_tokens: float,
         retries: float,
         model: str,
+        event_id: str = "",
+        settles: str = "",
     ) -> None:
         self.at = at
         self.usd = usd
@@ -343,6 +366,11 @@ class _Sample:
         self.input_tokens = input_tokens
         self.retries = retries
         self.model = model
+        # Identity and the settlement link are what let a terminal streamed
+        # record replace the estimate that admission decided on, instead of being
+        # counted beside it as a second request.
+        self.event_id = event_id
+        self.settles = settles
 
 
 class _Reading(NamedTuple):
@@ -614,6 +642,16 @@ class RunawayDetector:
                 # not promote, so ``features`` stays a pure read of what the
                 # detector knows and cannot change what eviction would drop.
                 self._windows.move_to_end(attribution)
+            # A terminal streamed record replaces the provisional estimate it
+            # settles, so the request is measured once with its final usage
+            # rather than twice — once at the dispatch estimate and again at the
+            # close. Rebuilding the deque is bounded by ``window_size`` and only
+            # happens for the one record per stream that settles.
+            if sample.settles and window:
+                kept = [item for item in window if item.event_id != sample.settles]
+                if len(kept) != len(window):
+                    window = deque(kept, maxlen=self._config.window_size)
+                    self._windows[attribution] = window
             window.append(sample)
             if len(window) < self._config.min_samples:
                 # A cold detector is silent. Nothing is measured and nothing is
@@ -695,6 +733,8 @@ class RunawayDetector:
             input_tokens=_safe_number(getattr(event, "input_tokens", 0)),
             retries=_safe_number(getattr(event, "retries", 0)),
             model=model if isinstance(model, str) else "",
+            event_id=_safe_id(event, "event_id"),
+            settles=_safe_id(event, "settles_event_id"),
         )
 
     @staticmethod

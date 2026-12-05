@@ -11,6 +11,34 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Streaming money, counted once
+
+- **A streamed request now ends with a terminal record instead of only a
+  dispatch estimate.** At dispatch the provisional event carries `estimated=True`
+  and a zero output; when the stream closes a terminal event carries the
+  provider's final usage and names the provisional in `settles_event_id`. Both
+  stay on disk — the provisional is what admission decided on — and
+  `collapse_settlements` folds them for the charge-back export, statement
+  reconciliation, the runaway detector's window and every `backstop` CLI ledger
+  read, so the request is charged once at its measured cost.
+- **`stream_status` makes a weak measurement visible.** `complete` means the
+  usage block was parsed; `cancelled`, `partial` (past the one-mebibyte capture
+  bound) and `missing` keep the estimate and say why. Capture is bounded, so a
+  stream that never ends cannot grow the process heap.
+- **Schema `1.1`, with `1.0` still readable.** The three new fields
+  (`cache_write_1h_tokens`, `settles_event_id`, `stream_status`) are optional on
+  read and required on write; a `1.0` line loads and is rewritten as `1.1`.
+- **Anthropic's two cache-write TTLs are priced separately when reported.**
+  `cache_creation.ephemeral_1h_input_tokens` is charged at 2× the entry's input
+  rate, the remainder at the catalog's cache-write rate, and the split is kept
+  in `cache_write_1h_tokens` as a subset of the full count. Every
+  `CostBreakdown` now carries `rate_effective_from`, the date of the rate card
+  that priced it.
+- Covered by `tests/test_streaming_settlement.py` (fragmented chunks, double
+  close, early break, clean end without usage, `partial` at the cap, async
+  paths) and `tests/test_settlement_counting.py` (the fold at each surface).
+  A live provider stream is still unverified; `KNOWN_LIMITATIONS.md` records it.
+
 ### A 728 KB sdist instead of a 12 MB one
 
 - **The sdist no longer ships the website.** `[tool.hatch.build.targets.sdist]`
