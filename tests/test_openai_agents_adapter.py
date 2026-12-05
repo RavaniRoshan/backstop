@@ -32,9 +32,13 @@ from backstop.adapters.openai_agents import (
 from backstop.exceptions import BudgetExceededError
 from backstop.ledger import TenantBudget, get_ledger, reset_ledger
 
-agents = pytest.importorskip(
-    "agents", reason="openai-agents is an optional integration extra"
-)
+try:
+    import agents  # noqa: F401
+except Exception as exc:  # ImportError, or an incompatible openai pin inside the SDK
+    pytest.skip(
+        f"openai-agents is not importable against this openai version ({exc})",
+        allow_module_level=True,
+    )
 
 CHAT_PATH = "/chat/completions"
 RESPONSES_PATH = "/responses"
