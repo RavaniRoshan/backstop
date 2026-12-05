@@ -793,13 +793,19 @@ backstop reconcile --ledger ledger.jsonl --invoice statement.csv [--json]    # t
 
 ```python
 from backstop.ledger import (
-    Invoice, measure_error_budget, parse_invoice_csv, reconcile_invoice, reconciliation_csv,
+    Invoice, measure_error_budget, parse_invoice_csv, reconcile_invoice,
+    reconcile_statement, reconciliation_csv,
 )
 
 variance = reconcile_invoice(events, parse_invoice_csv("statement.csv"))
 budget = measure_error_budget(events, [parse_invoice_csv("statement.csv")])
 print(variance.to_markdown())
 print(reconciliation_csv(variance))
+
+# The finance question — what share of the bill does the ledger explain? — in one call.
+# It reads the file (dispatch on the suffix), reconciles, and returns the coverage.
+coverage = reconcile_statement("statement.csv", events)
+print(coverage.to_markdown())
 ```
 
 ### The five statuses, and why a variance is reported rather than fixed
@@ -935,6 +941,65 @@ number a spreadsheet can re-round; an absent figure is `(none)`, never a blank a
 never a zero. The exact six-decimal variance for every row that is not `matched`
 is inside that row's `reason` cell, so the two-decimal money columns lose nothing a
 reader needs.
+
+### Coverage: the denominator a finance reader asks for
+
+A variance table answers "which rows differ". It does not answer the question a
+finance reader asks next: **what share of this bill does the ledger explain, and
+what are the unexplained dollars?** `coverage_of(variance)` — or
+`reconcile_statement(path, events)`, which parses the file and does both — returns a
+`StatementCoverage` that states its own denominator.
+
+The statement's money is partitioned into **five** buckets, and the type refuses a
+coverage whose buckets do not sum to its total:
+
+| bucket | the statement money in it |
+|---|---|
+| `matched_usd` | rows the ledger priced identically |
+| `within_tolerance_usd` | rows inside the tolerance |
+| `variance_rows_usd` | rows with a real difference above it |
+| `missing_from_ledger_usd` | rows for a model the ledger never priced |
+| `non_token_usd` | the statement's **non-token** lines: credits, tax, other charges |
+
+`token_total_usd` is `statement_total_usd - non_token_usd` — the only part of the
+bill the ledger prices — and that is the denominator. `resolved_usd` is
+`matched_usd + within_tolerance_usd`; `unresolved_usd` is the rest of the token
+spend; `coverage_pct` is resolved as a percentage of the token denominator, and is
+`absent` (not `0.00%`) when the statement billed no token spend at all.
+
+**Why credits and tax are their own bucket.** A promo credit is not "the ledger
+failed to explain this", and it is not token spend either. Counting it as unresolved
+would report a discount as an accounting gap; counting it as resolved would claim
+the ledger priced money it never saw. So the statement's non-token money is
+subtracted from the denominator and reported separately, partitioned into
+`credit_usd`, `tax_usd` and `other_non_token_usd` by the line's `cost_type` — a
+credit stays distinct from a tax and from a web-search charge, which is the whole
+reason the parser keeps `cost_type`. A model row can carry both kinds of money (a
+credit booked against a model's token spend is the ordinary case), so its token
+money is its `invoice_usd` minus the non-token lines naming it.
+
+**Unbilled is outside the partition.** A model the ledger priced and the statement
+does not bill is `unbilled_usd`; it cannot be a share of a bill it is absent from,
+and it is never netted against the rows that are on the statement.
+
+**Coverage is not "the statement is right".** `resolved` means the ledger agrees with
+the statement, not that the statement is correct; `unresolved` is the number to
+chase, and `Where the unresolved dollars come from` breaks it into a stale rate
+(equal token counts, different money), rows that are not comparable like for like,
+and names that differ only in spelling — a suspected dispute, reported as a pair and
+never merged.
+
+The demo's own coverage is deliberately poor, because its statement disagrees on
+purpose:
+
+```text
+## Statement coverage — how much of the bill the ledger explains
+
+- **statement total:** 29.781100 USD — the money on this statement the ledger has a row for.
+- **token spend:** 29.781100 USD — the denominator: what the statement charged for model calls, and the only part of the bill the ledger prices.
+- **resolved:** 0.040000 USD (0.1343%) of token spend — matched exactly, or inside the tolerance.
+- **unresolved:** 29.741100 USD of token spend — a real variance or a model the ledger has no price for. This is the number to chase, not the variance alone.
+```
 
 ### What the demo shows, and what it is worth
 

@@ -1087,3 +1087,45 @@ def test_cli_incident_requires_a_source(capsys):
         main(["incident"])
     assert exc.value.code == 2
     assert "needs --fixture" in capsys.readouterr().err
+
+
+def test_cli_reconcile_prints_the_coverage_denominator(capsys, reconcile_ledger, reconcile_statement):
+    """The report a CFO reads before a charge-back: what share of the bill the ledger
+    explains, with the unexplained dollars named.
+
+    The statement bills 6.750000 of token spend. gpt-4.1's 4.000000 reconciles exactly,
+    so it is resolved; gpt-4o's 2.750000 is a variance, so the whole of it is
+    unresolved. 4.000000 / 6.750000 = 59.2593%.
+    """
+    code = main(
+        ["reconcile", "--ledger", str(reconcile_ledger), "--invoice", str(reconcile_statement)]
+    )
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "## Statement coverage — how much of the bill the ledger explains" in out
+    assert "- **token spend:** 6.750000 USD" in out
+    assert "- **resolved:** 4.000000 USD (59.2593%)" in out
+    assert "- **unresolved:** 2.750000 USD" in out
+    assert "## The non-token bucket, broken down" in out
+
+
+def test_cli_reconcile_json_carries_the_coverage_record(capsys, reconcile_ledger, reconcile_statement):
+    code = main(
+        [
+            "reconcile",
+            "--ledger",
+            str(reconcile_ledger),
+            "--invoice",
+            str(reconcile_statement),
+            "--json",
+        ]
+    )
+    assert code == 0
+    coverage = json.loads(capsys.readouterr().out)["coverage"]
+    assert coverage["statement_total_usd"] == "6.750000"
+    assert coverage["token_total_usd"] == "6.750000"
+    assert coverage["resolved_usd"] == "4.000000"
+    assert coverage["unresolved_usd"] == "2.750000"
+    assert coverage["coverage_pct"] == "59.2593"
+    assert coverage["non_token_usd"] == "0.000000"
+    assert coverage["scope"].startswith("Coverage is computed from a statement FILE")

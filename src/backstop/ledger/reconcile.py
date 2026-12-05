@@ -57,6 +57,7 @@ import csv
 import io
 import json
 import os
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, localcontext
@@ -76,10 +77,12 @@ from .export import CSV_TERMINATOR, NO_VALUE, collapse_settlements, money
 from .schema import Attribution, SpendEvent
 
 __all__ = [
+    "CREDIT_COST_TYPES",
     "DEMO_PERIOD",
     "DEMO_STATEMENT_ROWS",
     "DEFAULT_TOLERANCE_PCT",
     "DEFAULT_TOLERANCE_USD",
+    "COVERAGE_SCOPE",
     "INVOICE_COLUMNS",
     "RECONCILIATION_SCOPE",
     "STATUSES",
@@ -88,17 +91,21 @@ __all__ = [
     "STATUS_MISSING_FROM_LEDGER",
     "STATUS_VARIANCE",
     "STATUS_WITHIN_TOLERANCE",
+    "TAX_COST_TYPES",
     "ErrorBudget",
     "Invoice",
     "InvoiceLine",
     "InvoiceVariance",
     "ModelVariance",
+    "StatementCoverage",
+    "coverage_of",
     "demo_events",
     "demo_invoice",
     "measure_error_budget",
     "parse_invoice_csv",
     "parse_invoice_json",
     "reconcile_invoice",
+    "reconcile_statement",
     "reconciliation_csv",
     "run_demo",
 ]
@@ -115,6 +122,41 @@ RECONCILIATION_SCOPE = (
     "calls no provider API, holds no credentials, and has never been run against a "
     "real invoice in this repository."
 )
+
+#: One sentence on what a :class:`StatementCoverage` number is and is not, printed
+#: beside it. A coverage percentage is the share of a statement **file** the ledger
+#: explains, not a claim about a provider's books: a figure the ledger cannot price
+#: is unresolved, not zero, and the three non-token views overlap the buckets rather
+#: than adding up beside them.
+COVERAGE_SCOPE = (
+    "Coverage is computed from a statement FILE and the ledger events it was given. "
+    "It is not a provider invoice: a line the ledger has no price for is unresolved, "
+    "not zero, and coverage is a share of the statement's TOKEN spend, not of its "
+    "total — credits, tax and other charges are their own bucket because the ledger "
+    "prices model calls and does not book adjustments. The parser's field names "
+    "remain unverified against a real statement."
+)
+
+#: The coverage bucket for statement money that is not token spend. Not a row status:
+#: it is a property of a *line*, so a model row can carry token money in one bucket
+#: and non-token money here. Named so the markdown table, the partition invariant and
+#: the caller's own rendering cannot disagree about the label.
+NON_TOKEN_BUCKET = "non_token"
+
+#: Statement ``cost_type`` values that read as money back rather than money spent.
+#: Matched after :func:`_cost_type_key`, so ``"Sales Tax"`` and ``"sales-tax"`` both
+#: land in :data:`TAX_COST_TYPES`.
+CREDIT_COST_TYPES: tuple[str, ...] = (
+    "credit",
+    "credits",
+    "discount",
+    "discounts",
+    "adjustment",
+    "refund",
+)
+
+#: Statement ``cost_type`` values that read as tax.
+TAX_COST_TYPES: tuple[str, ...] = ("tax", "taxes", "vat", "sales_tax")
 
 #: The exact figure and the exact same answer. ``matched`` is the only state that
 #: asserts the two sides are identical.
@@ -299,6 +341,7 @@ def _fields(
             "model": model,
             "period": period,
             "charged_usd": charged_usd,
+            "currency": ("currency", "currency_code"),
             **COMPONENT_CATEGORIES,
             "input": INPUT_FIELDS,
         }
@@ -970,12 +1013,34 @@ class InvoiceVariance:
     rows: tuple[ModelVariance, ...]
     events: int
     invoice_lines: int
+    #: The statement's own lines, kept so a :class:`StatementCoverage` can classify
+    #: the money by the provider's cost type. In memory only: it is not in
+    #: :meth:`to_dict`, because the reconciliation report already carries every
+    #: figure a reader needs and repeating the statement inside it would double the
+    #: document's size for no new information.
+    statement_lines: tuple[InvoiceLine, ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("provider", "period", "source", "currency"):
             _check_text(name, getattr(self, name))
         if not isinstance(self.rows, tuple):
             raise TypeError(f"rows must be a tuple, got {type(self.rows).__name__}")
+        if not isinstance(self.statement_lines, tuple):
+            raise TypeError(
+                f"statement_lines must be a tuple, got {type(self.statement_lines).__name__}"
+            )
+        for line in self.statement_lines:
+            if not isinstance(line, InvoiceLine):
+                raise TypeError(
+                    "statement_lines must hold InvoiceLine objects, got "
+                    f"{type(line).__name__}"
+                )
+            if line.provider != self.provider:
+                raise ValueError(
+                    f"a statement line names provider {line.provider!r} but this "
+                    f"reconciliation is over {self.provider!r}; a line from another "
+                    "vendor's statement cannot belong to this one"
+                )
         for name in ("tolerance_usd", "tolerance_pct"):
             value = getattr(self, name)
             if not isinstance(value, Decimal):
@@ -1508,6 +1573,7 @@ def reconcile_invoice(
         rows=tuple(rows),
         events=event_count,
         invoice_lines=len(invoice.lines),
+        statement_lines=tuple(invoice.lines),
     )
 
 
@@ -1945,6 +2011,23 @@ def parse_invoice_csv(path: str | os.PathLike[str], provider: str | None = None)
             "reconciles nothing. A reader that reported a clean result here would be "
             "reporting an empty file as a checked one."
         )
+    # A currency column is optional, but when a row declares one it is checked
+    # before any money is read: a statement in another currency invalidates every
+    # figure in it, and the same refusal the JSON reader makes belongs here.
+    if "currency" in resolved:
+        declared = next(
+            (
+                str(row.get(resolved["currency"], "")).strip()
+                for row in rows
+                if str(row.get(resolved["currency"], "")).strip()
+            ),
+            "",
+        )
+        if declared and declared != CURRENCY:
+            raise ValueError(
+                f"invoice statement {location!r} is in {declared!r}; the ledger prices in "
+                f"{CURRENCY} and this module will not convert between them."
+            )
     period = _check_period(
         str(rows[0].get(resolved["period"], "")).strip()
         or str(max(str(row.get(resolved["period"], "")) for row in rows)),
@@ -2124,6 +2207,598 @@ def reconciliation_csv(variance: InvoiceVariance) -> str:
     for row in ordered:
         writer.writerow(row.cells())
     return buffer.getvalue()
+
+
+# --------------------------------------------------------------------------
+# Coverage: how much of the bill the ledger explains
+# --------------------------------------------------------------------------
+
+
+def _cost_type_key(cost_type: str) -> str:
+    """A statement cost type folded to one comparable key.
+
+    ``"Sales Tax"``, ``"sales-tax"`` and ``"SALES_TAX"`` are one category, so a
+    provider that renames a column's value does not silently move its money from
+    tax into "other". The folding is total: every character that is not a letter or
+    digit becomes ``_``, runs collapse, and the ends are trimmed.
+    """
+    return re.sub(r"[^a-z0-9]+", "_", cost_type.strip().lower()).strip("_")
+
+
+def _adjustment_bucket(cost_type: str) -> str | None:
+    """Which non-token view a statement line belongs to, or ``None`` for tokens.
+
+    Exactly the same token test :attr:`InvoiceLine.is_token_cost` uses — the
+    literal ``"tokens"`` — so the money classified here cannot disagree with the
+    money the reconciliation treated as token spend. Every other cost type is
+    **either** a credit, a tax, or "other"; "other" is the default rather than a
+    refusal, because a provider's non-token charge the catalog does not know is
+    still real money and dropping it would be the netting this module refuses.
+    """
+    if cost_type == "tokens":
+        return None
+    key = _cost_type_key(cost_type)
+    if key in CREDIT_COST_TYPES:
+        return "credit"
+    if key in TAX_COST_TYPES:
+        return "tax"
+    return "other"
+
+
+@_exact
+def _share_of(amount: Decimal, total: Decimal) -> Decimal | None:
+    """What share ``amount`` is of ``total``, in percent at :data:`SHARE_PLACES`.
+
+    ``None`` when the total is zero: a share of nothing has no denominator, and
+    printing ``0.00%`` there would claim a number about a bill that does not exist.
+    """
+    if total == 0:
+        return None
+    return (amount / total * 100).quantize(_SHARE_QUANTUM, rounding=ROUND_HALF_UP)
+
+
+_MONEY_FIELDS = (
+    "tolerance_usd",
+    "tolerance_pct",
+    "statement_total_usd",
+    "matched_usd",
+    "within_tolerance_usd",
+    "variance_rows_usd",
+    "missing_from_ledger_usd",
+    "non_token_usd",
+    "unbilled_usd",
+    "credit_usd",
+    "tax_usd",
+    "other_non_token_usd",
+    "stale_rate_usd",
+)
+
+
+@dataclass(frozen=True)
+class StatementCoverage:
+    """How much of a provider's statement the ledger explains, and what it does not.
+
+    **The denominator is the statement, and it is stated.** ``statement_total_usd``
+    is the money on the statement that the ledger has a row for, and the **five**
+    buckets — :attr:`matched_usd`, :attr:`within_tolerance_usd`,
+    :attr:`variance_rows_usd`, :attr:`missing_from_ledger_usd` and
+    :attr:`non_token_usd` — partition it exactly. :func:`__post_init__` refuses a
+    coverage whose buckets do not sum to its total, so *every billed dollar is
+    accounted for once* is an invariant of the type rather than a promise in a
+    docstring.
+
+    **Token spend and everything else are different questions, so they are
+    different buckets.** :attr:`non_token_usd` is the statement money on its own
+    non-token lines — credits and discounts, tax, and a provider's other charges —
+    read by ``cost_type``. The ledger books model calls, not adjustments, so that
+    money is neither resolved nor unresolved: counting it as "the ledger failed to
+    explain it" would report a promo credit as an accounting gap, and counting it as
+    resolved would claim the ledger had priced something it never saw. It is
+    subtracted from the denominator instead. :attr:`credit_usd`, :attr:`tax_usd` and
+    :attr:`other_non_token_usd` partition *that bucket* — so a credit is distinct
+    from a tax and from an unknown charge, which is the whole reason the statement
+    parser keeps ``cost_type``.
+
+    **Resolved is not "right".** :attr:`resolved_usd` is a statement figure the
+    ledger matched exactly or within the tolerance the reconciliation already
+    stated; :attr:`unresolved_usd` is token spend that is a real variance or a model
+    the ledger has no price for. Coverage is therefore a property of the **ledger's
+    coverage of the statement's token spend** — not of the statement's correctness,
+    and not of a provider invoice.
+
+    **Unbilled is outside the partition, deliberately.** A model the ledger priced
+    and the statement does not bill at all is :attr:`unbilled_usd`; it cannot be a
+    share of a bill it is absent from, and it is never netted against the rows that
+    are on the statement.
+
+    The record stores computed buckets rather than raw inputs so
+    :func:`__post_init__` can enforce that partition at construction. Its
+    :attr:`variance` is the reconciliation it summarises, which is why the two can
+    never disagree about a row.
+    """
+
+    provider: str
+    period: str
+    source: str
+    currency: str
+    tolerance_usd: Decimal
+    tolerance_pct: Decimal
+    statement_total_usd: Decimal
+    matched_usd: Decimal
+    within_tolerance_usd: Decimal
+    variance_rows_usd: Decimal
+    missing_from_ledger_usd: Decimal
+    non_token_usd: Decimal
+    unbilled_usd: Decimal
+    credit_usd: Decimal
+    tax_usd: Decimal
+    other_non_token_usd: Decimal
+    stale_rate_usd: Decimal
+    stale_rate_models: tuple[str, ...]
+    incomplete_models: tuple[str, ...]
+    suspected_disputes: tuple[tuple[str, str], ...]
+    events: int
+    invoice_lines: int
+    matched_models: int
+    unpriced_events: int
+    estimated_events: int
+    variance: InvoiceVariance
+
+    def __post_init__(self) -> None:
+        for name in ("provider", "period", "source", "currency"):
+            _check_text(name, getattr(self, name))
+        if not isinstance(self.variance, InvoiceVariance):
+            raise TypeError(
+                f"variance must be an InvoiceVariance, got {type(self.variance).__name__}"
+            )
+        expected = (
+            self.variance.provider,
+            self.variance.period,
+            self.variance.source,
+            self.variance.currency,
+            self.variance.tolerance_usd,
+            self.variance.tolerance_pct,
+        )
+        actual = (
+            self.provider,
+            self.period,
+            self.source,
+            self.currency,
+            self.tolerance_usd,
+            self.tolerance_pct,
+        )
+        if actual != expected:
+            raise ValueError(
+                "coverage must describe the reconciliation it carries: expected "
+                f"{expected!r}, got {actual!r}"
+            )
+        for name in _MONEY_FIELDS:
+            value = getattr(self, name)
+            if not isinstance(value, Decimal):
+                raise TypeError(
+                    f"{name} must be a Decimal, got {type(value).__name__} {value!r}; "
+                    "money is never a binary float"
+                )
+            if not value.is_finite() or value < 0:
+                raise ValueError(f"{name} must be a finite, non-negative amount, got {value!r}")
+        for name in ("stale_rate_models", "incomplete_models", "suspected_disputes"):
+            value = getattr(self, name)
+            if not isinstance(value, tuple):
+                raise TypeError(f"{name} must be a tuple, got {type(value).__name__}")
+        for pair in self.suspected_disputes:
+            if not isinstance(pair, tuple) or len(pair) != 2:
+                raise TypeError(
+                    "suspected_disputes must hold (statement model, ledger model) "
+                    f"pairs, got {pair!r}"
+                )
+        for name in ("events", "invoice_lines", "matched_models", "unpriced_events", "estimated_events"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise TypeError(f"{name} must be an int, got {type(value).__name__} {value!r}")
+            if value < 0:
+                raise ValueError(f"{name} must be >= 0, got {value}")
+        expected_total = (
+            self.variance.invoice_usd if self.variance.invoice_usd is not None else _ZERO
+        )
+        if self.statement_total_usd != expected_total:
+            raise ValueError(
+                f"statement_total_usd is {self.statement_total_usd} but the "
+                f"reconciliation's own invoice total is {expected_total}"
+            )
+        views = _quantise(self.credit_usd + self.tax_usd + self.other_non_token_usd)
+        if views != self.non_token_usd:
+            raise ValueError(
+                f"credit, tax and other sum to {views} but non_token_usd is "
+                f"{self.non_token_usd}; the three views partition the non-token bucket"
+            )
+        partitioned = _quantise(
+            self.matched_usd
+            + self.within_tolerance_usd
+            + self.variance_rows_usd
+            + self.missing_from_ledger_usd
+            + self.non_token_usd
+        )
+        if partitioned != self.statement_total_usd:
+            raise ValueError(
+                f"the five statement buckets sum to {partitioned} but the statement "
+                f"total is {self.statement_total_usd}; coverage must account for every "
+                "billed dollar exactly once"
+            )
+
+    @property
+    @_exact
+    def resolved_usd(self) -> Decimal:
+        """Token spend the ledger matched exactly or within the tolerance."""
+        return _quantise(self.matched_usd + self.within_tolerance_usd)
+
+    @property
+    @_exact
+    def token_total_usd(self) -> Decimal:
+        """The statement's token spend: the denominator coverage is a share of."""
+        return _quantise(self.statement_total_usd - self.non_token_usd)
+
+    @property
+    @_exact
+    def unresolved_usd(self) -> Decimal:
+        """Token spend the ledger does not explain: a variance or a missing price."""
+        return _quantise(self.token_total_usd - self.resolved_usd)
+
+    @property
+    @_exact
+    def coverage_pct(self) -> Decimal | None:
+        """What share of the statement's **token spend** the ledger resolves, in percent.
+
+        ``None`` when the statement token-billed nothing: a share of zero has no
+        denominator and is not the same fact as a perfect one.
+        """
+        return _share_of(self.resolved_usd, self.token_total_usd)
+
+    @property
+    def is_empty(self) -> bool:
+        return self.variance.is_empty
+
+    @property
+    def status(self) -> str:
+        return self.variance.status
+
+    @property
+    def rows(self) -> tuple[ModelVariance, ...]:
+        return self.variance.rows
+
+    def to_dict(self) -> dict[str, Any]:
+        """The JSON form. Money is the exact six-decimal string everywhere."""
+        return {
+            "provider": self.provider,
+            "period": self.period,
+            "source": self.source,
+            "currency": self.currency,
+            "scope": COVERAGE_SCOPE,
+            "status": self.status,
+            "empty": self.is_empty,
+            "tolerance_usd": format(self.tolerance_usd, "f"),
+            "tolerance_pct": format(self.tolerance_pct, "f"),
+            "statement_total_usd": _optional_money(self.statement_total_usd),
+            "matched_usd": _optional_money(self.matched_usd),
+            "within_tolerance_usd": _optional_money(self.within_tolerance_usd),
+            "variance_rows_usd": _optional_money(self.variance_rows_usd),
+            "missing_from_ledger_usd": _optional_money(self.missing_from_ledger_usd),
+            "non_token_usd": _optional_money(self.non_token_usd),
+            "unbilled_usd": _optional_money(self.unbilled_usd),
+            "token_total_usd": _optional_money(self.token_total_usd),
+            "resolved_usd": _optional_money(self.resolved_usd),
+            "unresolved_usd": _optional_money(self.unresolved_usd),
+            "coverage_pct": (
+                ABSENT if self.coverage_pct is None else format(self.coverage_pct, "f")
+            ),
+            "credit_usd": _optional_money(self.credit_usd),
+            "tax_usd": _optional_money(self.tax_usd),
+            "other_non_token_usd": _optional_money(self.other_non_token_usd),
+            "stale_rate_usd": _optional_money(self.stale_rate_usd),
+            "stale_rate_models": list(self.stale_rate_models),
+            "incomplete_models": list(self.incomplete_models),
+            "suspected_disputes": [list(pair) for pair in self.suspected_disputes],
+            "counts": dict(self.variance.to_dict()["counts"]),
+            "rows": [row.as_dict() for row in self.rows],
+        }
+
+    def to_markdown(self) -> str:
+        """The coverage on one screen, with the denominator on it.
+
+        Deterministic byte for byte, and every figure is a bucketed sum the record
+        was validated against — nothing here recomputes a total the reconciliation
+        already stated.
+        """
+        buckets = (
+            (STATUS_MATCHED, "matched", self.matched_usd),
+            (STATUS_WITHIN_TOLERANCE, "within tolerance", self.within_tolerance_usd),
+            (STATUS_VARIANCE, "variance", self.variance_rows_usd),
+            (STATUS_MISSING_FROM_LEDGER, "missing from the ledger", self.missing_from_ledger_usd),
+            (NON_TOKEN_BUCKET, "credits, tax and other charges", self.non_token_usd),
+        )
+        row_counts = {
+            status: sum(1 for row in self.rows if row.status == status)
+            for status, _, _ in buckets
+            if status != NON_TOKEN_BUCKET
+        }
+        row_counts[NON_TOKEN_BUCKET] = sum(
+            1 for row in self.rows if row.non_token_cost_types
+        )
+        unbilled_rows = sum(1 for row in self.rows if row.status == STATUS_MISSING_FROM_INVOICE)
+        pct = self.coverage_pct
+        lines = [
+            "## Statement coverage — how much of the bill the ledger explains",
+            "",
+            f"- **statement total:** {_optional_money(self.statement_total_usd)} USD — the "
+            "money on this statement the ledger has a row for.",
+            f"- **token spend:** {_optional_money(self.token_total_usd)} USD — the "
+            "denominator: what the statement charged for model calls, and the only part of "
+            "the bill the ledger prices.",
+            f"- **resolved:** {_optional_money(self.resolved_usd)} USD "
+            + (
+                f"({format(pct, 'f')}%)"
+                if pct is not None
+                else f"({ABSENT}: the statement billed no token spend, so a share has no denominator)"
+            )
+            + " of token spend — matched exactly, or inside the tolerance.",
+            f"- **unresolved:** {_optional_money(self.unresolved_usd)} USD of token spend — a "
+            "real variance or a model the ledger has no price for. This is the number to "
+            "chase, not the variance alone.",
+            "",
+            "| bucket | rows | amount (USD) | share of bill |",
+            "| --- | ---: | ---: | ---: |",
+        ]
+        for status, label, amount in buckets:
+            share = _share_of(amount, self.token_total_usd)
+            lines.append(
+                f"| {label} | {row_counts[status]} | {_optional_money(amount)} | "
+                f"{ABSENT if share is None else format(share, 'f') + '%'} |"
+            )
+        lines.append("")
+        lines.append(
+            f"- **not in the denominator:** {unbilled_rows} row(s) billed by the ledger "
+            f"with no statement line, {_optional_money(self.unbilled_usd)} USD unbilled. A "
+            "row absent from the statement cannot be a share of it, and it is not netted "
+            "against anything."
+        )
+        if self.is_empty:
+            lines.extend(
+                [
+                    "",
+                    "**Nothing was reconciled.** There were no ledger events and no statement "
+                    "lines, so every figure above is zero because the inputs were empty, not "
+                    "because the two sides agree.",
+                ]
+            )
+        lines.extend(
+            [
+                "",
+                "## The non-token bucket, broken down",
+                "",
+                f"- **credits and discounts:** {_optional_money(self.credit_usd)} USD",
+                f"- **tax:** {_optional_money(self.tax_usd)} USD",
+                f"- **other non-token charges:** {_optional_money(self.other_non_token_usd)} "
+                "USD (a web search, a code execution, and any cost type that is not "
+                "`tokens`, a credit or tax)",
+                "",
+                "These three **partition the non-token bucket** — each is distinct from the "
+                "others, and together they are the whole of it. They are not token spend, so "
+                "they are outside the coverage ratio in both directions: the ledger never "
+                "priced them, and it is not failing to explain them either.",
+                "",
+                "## Where the unresolved dollars come from",
+                "",
+            ]
+        )
+        stale_models = ", ".join(f"`{model}`" for model in self.stale_rate_models) or ABSENT
+        lines.append(
+            f"- **equal token counts, different money (a stale rate or a rate mismatch):** "
+            f"{_optional_money(self.stale_rate_usd)} USD across "
+            f"{len(self.stale_rate_models)} model(s): {stale_models}."
+        )
+        incomplete = ", ".join(f"`{model}`" for model in self.incomplete_models) or ABSENT
+        lines.append(
+            f"- **not comparable like for like:** {len(self.incomplete_models)} model(s) "
+            "carry a non-token charge or a token category no Backstop component is built "
+            f"from: {incomplete}. Their token delta is absent, not zero."
+        )
+        if self.suspected_disputes:
+            disputes = "; ".join(
+                f"`{statement}` on the statement / `{ledger}` in the ledger"
+                for statement, ledger in self.suspected_disputes
+            )
+        else:
+            disputes = ABSENT
+        lines.append(
+            "- **names that differ only in spelling (a suspected dispute, never netted):** "
+            f"{disputes}."
+        )
+        lines.extend(["", "## Scope", "", COVERAGE_SCOPE])
+        return "\n".join(lines)
+
+
+@_exact
+def coverage_of(variance: InvoiceVariance) -> StatementCoverage:
+    """Summarise one reconciliation as coverage over the statement it came from.
+
+    Pure and additive: **no I/O, no clock, no new figure**. Every amount is a sum of
+    the variance's own rows, so the coverage cannot disagree with the report it
+    summarises and two calls give the same values.
+
+    **The buckets** are the statement's own **token** money, by row status: a row the
+    ledger matched exactly, one inside the tolerance, one with a real variance, one
+    for a model the ledger has no price for — and a fifth for the money on the
+    statement's non-token lines, which is token spend's opposite number. A row the
+    ledger billed and the statement does not carry has no statement money and lands
+    in :attr:`unbilled_usd` instead — never in the denominator.
+
+    **Credits, tax and other** are read from the statement's own lines by
+    ``cost_type`` and partition the non-token bucket. A model row can carry both
+    kinds of money — a promo credit booked against a model's token spend is the
+    ordinary case — so the row's token money is ``invoice_usd`` minus the non-token
+    lines that name it, and the remainder is in the non-token bucket. That
+    subtraction is exact and asserted, because a row whose non-token money exceeded
+    its total would be a statement nobody can read.
+
+    **A stale rate** is a row whose token counts agree on both sides and whose money
+    does not — the signature of a rate card that moved, which is the first gap the
+    planning document names. It is reported at ``abs(variance_usd)`` because the
+    direction is not evidence of anything and the magnitude is.
+
+    **A suspected dispute** is a model present on one side only whose name differs
+    from a model present on the other side only in punctuation or case. It is
+    reported as a pair and never merged: merging two names that happen to
+    normalise alike is exactly the guess :func:`reconcile_invoice` refuses to make.
+    """
+    if not isinstance(variance, InvoiceVariance):
+        raise TypeError(
+            f"coverage_of takes an InvoiceVariance, got {type(variance).__name__}"
+        )
+
+    credit = _ZERO
+    tax = _ZERO
+    other = _ZERO
+    non_token_by_model: dict[str, Decimal] = {}
+    for line in variance.statement_lines:
+        bucket = _adjustment_bucket(line.cost_type)
+        if bucket is None:
+            continue
+        if bucket == "credit":
+            credit += line.charged_usd
+        elif bucket == "tax":
+            tax += line.charged_usd
+        else:
+            other += line.charged_usd
+        non_token_by_model[line.model] = (
+            non_token_by_model.get(line.model, _ZERO) + line.charged_usd
+        )
+
+    matched = _ZERO
+    within = _ZERO
+    variance_rows = _ZERO
+    missing_ledger = _ZERO
+    non_token = _ZERO
+    unbilled = _ZERO
+    stale_rate = _ZERO
+    stale_models: list[str] = []
+    incomplete: list[str] = []
+    for row in variance.rows:
+        if row.non_token_cost_types or row.unmapped_categories:
+            incomplete.append(row.model)
+        if row.invoice_usd is None:
+            if row.ledger_usd is not None:
+                unbilled += row.ledger_usd
+            continue
+        adjustments = non_token_by_model.get(row.model, _ZERO)
+        if adjustments > row.invoice_usd:
+            raise ValueError(
+                f"model {row.model!r} carries {adjustments} of non-token statement money "
+                f"but only {row.invoice_usd} in total; a statement whose parts exceed its "
+                "whole cannot be covered, and this module will not net one against the other"
+            )
+        non_token += adjustments
+        token_money = row.invoice_usd - adjustments
+        if row.status == STATUS_MATCHED:
+            matched += token_money
+        elif row.status == STATUS_WITHIN_TOLERANCE:
+            within += token_money
+        elif row.status == STATUS_VARIANCE:
+            variance_rows += token_money
+        elif row.status == STATUS_MISSING_FROM_LEDGER:
+            missing_ledger += token_money
+        if (
+            row.status in (STATUS_VARIANCE, STATUS_WITHIN_TOLERANCE)
+            and row.variance_usd is not None
+            and all(value == 0 for value in row.token_delta.values())
+        ):
+            stale_rate += abs(row.variance_usd)
+            stale_models.append(row.model)
+
+    missing_from_ledger = [
+        row for row in variance.rows if row.status == STATUS_MISSING_FROM_LEDGER
+    ]
+    missing_from_invoice = [
+        row for row in variance.rows if row.status == STATUS_MISSING_FROM_INVOICE
+    ]
+
+    def key(name: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", name.lower())
+
+    disputes = sorted(
+        (statement.model, ledger.model)
+        for statement in missing_from_ledger
+        for ledger in missing_from_invoice
+        if key(statement.model) and key(statement.model) == key(ledger.model)
+    )
+
+    return StatementCoverage(
+        provider=variance.provider,
+        period=variance.period,
+        source=variance.source,
+        currency=variance.currency,
+        tolerance_usd=variance.tolerance_usd,
+        tolerance_pct=variance.tolerance_pct,
+        statement_total_usd=(
+            variance.invoice_usd if variance.invoice_usd is not None else _ZERO
+        ),
+        matched_usd=_quantise(matched),
+        within_tolerance_usd=_quantise(within),
+        variance_rows_usd=_quantise(variance_rows),
+        missing_from_ledger_usd=_quantise(missing_ledger),
+        non_token_usd=_quantise(non_token),
+        unbilled_usd=_quantise(unbilled),
+        credit_usd=_quantise(credit),
+        tax_usd=_quantise(tax),
+        other_non_token_usd=_quantise(other),
+        stale_rate_usd=_quantise(stale_rate),
+        stale_rate_models=tuple(sorted(stale_models)),
+        incomplete_models=tuple(sorted(incomplete)),
+        suspected_disputes=tuple(disputes),
+        events=variance.events,
+        invoice_lines=variance.invoice_lines,
+        matched_models=variance.reconciled_models,
+        unpriced_events=variance.unpriced_events,
+        estimated_events=variance.estimated_events,
+        variance=variance,
+    )
+
+
+@_exact
+def reconcile_statement(
+    statement_path: str | os.PathLike[str],
+    events: Iterable[SpendEvent],
+    provider: str | None = None,
+    catalog: PriceCatalog | None = None,
+    tolerance_usd: Decimal = DEFAULT_TOLERANCE_USD,
+    tolerance_pct: Decimal = DEFAULT_TOLERANCE_PCT,
+) -> StatementCoverage:
+    """Read a statement file, reconcile it against the ledger, and report coverage.
+
+    The one entry point a caller needs: dispatch on the file's **suffix** —
+    ``.csv`` through :func:`parse_invoice_csv`, ``.json`` through
+    :func:`parse_invoice_json` — rather than making every caller repeat the branch
+    the CLI already carries. Any other suffix is refused by name, because a file
+    this module does not parse is a file nobody checked.
+
+    The parse refusals are the parsers' own: a missing column, a non-numeric
+    amount, a statement in another currency and a document with no lines all raise
+    naming the file rather than reconciling nothing.
+
+    Purity: no clock, no network, no global state. The same file and the same events
+    give the same coverage on every run.
+    """
+    location = os.fspath(statement_path)
+    suffix = os.path.splitext(location)[1].lower()
+    if suffix == ".csv":
+        invoice = parse_invoice_csv(location, provider)
+    elif suffix == ".json":
+        invoice = parse_invoice_json(location, provider)
+    else:
+        raise ValueError(
+            f"statement file {location!r} has suffix {suffix or '(none)'!r}; this module "
+            "reads .csv and .json, and a file it does not parse is a file nobody checked."
+        )
+    variance = reconcile_invoice(events, invoice, catalog, tolerance_usd, tolerance_pct)
+    return coverage_of(variance)
 
 
 # --------------------------------------------------------------------------
@@ -2698,10 +3373,16 @@ class DemoResult:
     budgets: tuple[ErrorBudget, ...]
     rows: tuple[tuple[str, str], ...]
 
+    @property
+    def coverages(self) -> tuple[StatementCoverage, ...]:
+        """The coverage denominator for each statement, in report order."""
+        return tuple(coverage_of(variance) for variance in self.variances)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "period": self.period,
             "reconciliations": [variance.to_dict() for variance in self.variances],
+            "coverages": [coverage.to_dict() for coverage in self.coverages],
             "error_budgets": [budget.to_dict() for budget in self.budgets],
             "declared_disagreements": [list(pair) for pair in self.rows],
             "scope": RECONCILIATION_SCOPE,
@@ -2723,6 +3404,7 @@ class DemoResult:
         """
         declared = "\n".join(f"| `{model}` | {label} |" for model, label in self.rows)
         reports = "\n\n".join(variance.to_markdown() for variance in self.variances)
+        coverages = "\n\n".join(coverage.to_markdown() for coverage in self.coverages)
         budgets = "\n\n".join(budget.to_markdown() for budget in self.budgets)
         counted = ", ".join(
             f"**{variance.reconciled_models} of {variance.models_count}** on "
@@ -2763,6 +3445,8 @@ class DemoResult:
                 "statement — a false variance, which is the worst kind.",
                 "",
                 reports,
+                "",
+                coverages,
                 "",
                 budgets,
                 "",

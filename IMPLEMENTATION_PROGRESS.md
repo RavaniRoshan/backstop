@@ -19,6 +19,22 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 
 Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
+## Statement coverage — 2026-12-05
+
+- **`backstop reconcile` now answers the finance question**, not only the row
+  question. `coverage_of(variance)` returns a `StatementCoverage` whose five
+  buckets partition the statement total (enforced at construction), with
+  `token_total_usd` as the denominator, `resolved_usd`/`unresolved_usd` as the
+  split, and `coverage_pct` absent rather than zero when nothing was token-billed.
+- **Credits, tax and other charges are a separate bucket**, partitioned by
+  `cost_type` and read as distinct facts. A promo credit is no longer "the ledger
+  failed to explain this"; a model row carrying both a credit and token spend
+  contributes only its token money to the variance buckets.
+- **`reconcile_statement(path, events)`** dispatches `.csv`/`.json` by suffix and
+  returns the coverage; a non-ledger currency column is refused by name.
+- A real partner statement is the remaining external step (audit item J) and is
+  recorded in `KNOWN_LIMITATIONS.md`.
+
 ## Pilot packet — 2026-12-05
 
 - **`docs/pilot.md`** answers what a reviewer asks before a supervised pilot:

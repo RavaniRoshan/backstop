@@ -66,6 +66,8 @@ from .export import (
     write_chargeback_csv,
 )
 from .reconcile import (
+    COVERAGE_SCOPE,
+    CREDIT_COST_TYPES,
     DEFAULT_TOLERANCE_PCT,
     DEFAULT_TOLERANCE_USD,
     INVOICE_COLUMNS,
@@ -76,15 +78,19 @@ from .reconcile import (
     STATUS_VARIANCE,
     STATUS_WITHIN_TOLERANCE,
     STATUSES,
+    TAX_COST_TYPES,
     ErrorBudget,
     Invoice,
     InvoiceLine,
     InvoiceVariance,
     ModelVariance,
+    StatementCoverage,
+    coverage_of,
     measure_error_budget,
     parse_invoice_csv,
     parse_invoice_json,
     reconcile_invoice,
+    reconcile_statement,
     reconciliation_csv,
 )
 from .schema import (
@@ -117,6 +123,8 @@ from .sink import (
 )
 
 __all__ = [
+    "COVERAGE_SCOPE",
+    "CREDIT_COST_TYPES",
     "DRAIN_THREAD_NAME",
     "EMITTED_OUTCOMES",
     "EVENT_ID_RE",
@@ -139,6 +147,7 @@ __all__ = [
     "STATUS_MISSING_FROM_LEDGER",
     "STATUS_VARIANCE",
     "STATUS_WITHIN_TOLERANCE",
+    "TAX_COST_TYPES",
     "Attribution",
     "BoundedWriter",
     "BudgetLedger",
@@ -162,6 +171,7 @@ __all__ = [
     "PriceEntry",
     "ReservationTicket",
     "SpendEvent",
+    "StatementCoverage",
     "TenantBudget",
     "attribution",
     "build_chargeback",
@@ -170,6 +180,7 @@ __all__ = [
     "compute_cost",
     "cost_from_dict",
     "cost_to_dict",
+    "coverage_of",
     "current_attribution",
     "get_current_tenant",
     "get_ledger",
@@ -180,6 +191,7 @@ __all__ = [
     "parse_invoice_json",
     "read_ledger",
     "reconcile_invoice",
+    "reconcile_statement",
     "reconciliation_csv",
     "reset_ledger",
     "resolve_cost_type",

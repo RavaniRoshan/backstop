@@ -44,6 +44,7 @@ export const releases: Release[] = [
       "A guarded OpenAI Agents SDK recipe: one wrapped client, a run label, and a denied call stopped before dispatch — proven offline against a mock provider, with the version pinned.",
       "A pilot packet (`docs/pilot.md`) a reviewer can act on: what leaves the process, the excluded scopes, the fail-closed behaviour when Redis is unreachable, supported versions, the rollback boundary, and the support terms.",
       "The release now attaches a signed SBOM alongside the artifacts, and the ledger's own cost is published with it off and on (roughly 0.13–0.14 ms per request in the dated fixture).",
+      "`backstop reconcile` now states a coverage denominator: the share of the statement's token spend the ledger explains, with credits, tax and other charges kept as their own bucket instead of being counted as unexplained dollars.",
     ],
     href: `${notes}#unreleased`,
   },

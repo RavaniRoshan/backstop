@@ -41,9 +41,11 @@ from backstop.ledger import (
 )
 from backstop.ledger.export import CSV_TERMINATOR, NO_VALUE
 from backstop.ledger.reconcile import (
+    COVERAGE_SCOPE,
     DEFAULT_TOLERANCE_PCT,
     DEFAULT_TOLERANCE_USD,
     INVOICE_COLUMNS,
+    NON_TOKEN_BUCKET,
     RECONCILIATION_SCOPE,
     STATUS_MATCHED,
     STATUS_MISSING_FROM_INVOICE,
@@ -56,7 +58,10 @@ from backstop.ledger.reconcile import (
     InvoiceLine,
     InvoiceVariance,
     ModelVariance,
+    StatementCoverage,
+    coverage_of,
     demo_events,
+    reconcile_statement,
     run_demo,
 )
 
@@ -1618,3 +1623,222 @@ def test_the_scope_sentence_is_on_every_render() -> None:
     assert RECONCILIATION_SCOPE in result.to_markdown()
     assert result.to_dict()["scope"] == RECONCILIATION_SCOPE
     assert isinstance(result, InvoiceVariance)
+
+
+# --------------------------------------------------------------------------
+# Coverage: the denominator a finance reader asks for
+# --------------------------------------------------------------------------
+
+
+def test_every_demo_coverage_partitions_its_own_statement() -> None:
+    """The five buckets sum to the statement total, the total is the reconciliation's
+    own, and the share is a real percentage — for every statement the demo carries.
+
+    Re-derived from the record rather than from a literal, because this test is about
+    an invariant of the *type*: a coverage whose parts did not add up could not have
+    been constructed in the first place, so the demo is checked as a population.
+    """
+    result = run_demo()
+    coverages = result.coverages
+
+    assert len(coverages) == len(result.variances)
+    for coverage in coverages:
+        buckets = (
+            coverage.matched_usd
+            + coverage.within_tolerance_usd
+            + coverage.variance_rows_usd
+            + coverage.missing_from_ledger_usd
+            + coverage.non_token_usd
+        )
+        assert buckets == coverage.statement_total_usd
+        assert coverage.statement_total_usd == coverage.variance.invoice_usd
+        assert coverage.credit_usd + coverage.tax_usd + coverage.other_non_token_usd == (
+            coverage.non_token_usd
+        )
+        pct = coverage.coverage_pct
+        if pct is not None:
+            assert Decimal("0") <= pct <= Decimal("100")
+        assert coverage.status == coverage.variance.status
+        assert coverage == coverage_of(coverage.variance)
+
+
+def test_a_statement_file_reports_coverage_end_to_end(tmp_path: Path) -> None:
+    """The whole path a CFO would run, with the coverage figures written out by hand.
+
+    Two gpt-4o requests of 1,000,000 input tokens are 5.000000 on the bundled card;
+    the statement charges 5.500000 for the same 2,000,000 tokens. So the token
+    denominator is 5.500000, **nothing** is resolved, the unresolved 5.500000 is a
+    row variance rather than a missing price, and 0.0000% is a literal.
+    """
+    from backstop.ledger import read_ledger
+
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.write_text(
+        "\n".join(
+            json.dumps(event(index, model="gpt-4o", input_tokens=1_000_000).to_dict())
+            for index in (1, 2)
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    statement = tmp_path / "openai.csv"
+    statement.write_text(
+        "date,model,input_uncached_tokens,output_tokens,cost_usd\n"
+        "2026-09-26,gpt-4o,2000000,0,5.500000\n",
+        encoding="utf-8",
+    )
+
+    read = read_ledger(ledger)
+    coverage = reconcile_statement(statement, read.events, catalog=CATALOG)
+
+    assert isinstance(coverage, StatementCoverage)
+    assert coverage.statement_total_usd == Decimal("5.500000")
+    assert coverage.token_total_usd == Decimal("5.500000")
+    assert coverage.non_token_usd == Decimal("0.000000")
+    assert coverage.matched_usd == Decimal("0.000000")
+    assert coverage.within_tolerance_usd == Decimal("0.000000")
+    assert coverage.variance_rows_usd == Decimal("5.500000")
+    assert coverage.resolved_usd == Decimal("0.000000")
+    assert coverage.unresolved_usd == Decimal("5.500000")
+    assert coverage.coverage_pct == Decimal("0.0000")
+    assert coverage.unbilled_usd == Decimal("0.000000")
+    assert coverage.events == 2
+
+
+def test_a_currency_column_that_is_not_the_ledger_currency_is_refused(tmp_path: Path) -> None:
+    """A statement in euros is a refusal that names the file, not a number that
+    silently reads a euro as a dollar."""
+    eur = tmp_path / "eur.csv"
+    eur.write_text(
+        "date,model,input_uncached_tokens,output_tokens,cost_usd,currency\n"
+        "2026-09-26,gpt-4o,1000000,0,2.500000,EUR\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="eur.csv") as excinfo:
+        parse_invoice_csv(eur)
+
+    assert "'EUR'" in str(excinfo.value)
+
+    usd = tmp_path / "usd.csv"
+    usd.write_text(
+        "date,model,input_uncached_tokens,output_tokens,cost_usd,currency\n"
+        "2026-09-26,gpt-4o,1000000,0,2.500000,USD\n",
+        encoding="utf-8",
+    )
+
+    assert parse_invoice_csv(usd).currency == "USD"
+
+
+def test_credits_tax_and_other_are_their_own_bucket_and_never_unresolved() -> None:
+    """One model's token money and three of its non-token lines, kept apart.
+
+    gpt-4o: 2,000,000 input tokens at 2.50/M = 5.000000 in the ledger, 5.500000 on the
+    statement, plus a 1.000000 promo credit booked against it — so the row's **token**
+    money is 4.500000 and the credit is non-token. The tax line and the web-search
+    line name models the ledger never billed, so their money is non-token and their
+    token contribution is zero rather than missing.
+
+    Statement 7.190000 = token 5.500000 + non-token 1.690000; 1.690000 = 1.000000
+    credit + 0.440000 tax + 0.250000 other. Unresolved is the 5.500000 of token
+    spend, and **not** one cent of the credit appears in it.
+    """
+    variance = reconcile_invoice(
+        [
+            event(1, model="gpt-4o", input_tokens=1_000_000),
+            event(2, model="gpt-4o", input_tokens=1_000_000),
+        ],
+        invoice(
+            line("gpt-4o", charged_usd="5.500000", categories=openai_categories(2_000_000, 0)),
+            line("gpt-4o", charged_usd="1.000000", cost_type="credit"),
+            line("batch-api", charged_usd="0.440000", cost_type="Sales Tax"),
+            line("web-search", charged_usd="0.250000", cost_type="web_search"),
+        ),
+        CATALOG,
+    )
+
+    coverage = coverage_of(variance)
+
+    assert coverage.statement_total_usd == Decimal("7.190000")
+    assert coverage.non_token_usd == Decimal("1.690000")
+    assert coverage.credit_usd == Decimal("1.000000")
+    assert coverage.tax_usd == Decimal("0.440000")
+    assert coverage.other_non_token_usd == Decimal("0.250000")
+    assert coverage.token_total_usd == Decimal("5.500000")
+    assert coverage.variance_rows_usd == Decimal("5.500000")
+    assert coverage.unresolved_usd == Decimal("5.500000")
+    assert coverage.coverage_pct == Decimal("0.0000")
+    # The credit-only model bills no token money, so it adds nothing to "missing".
+    assert coverage.missing_from_ledger_usd == Decimal("0.000000")
+    assert coverage.unbilled_usd == Decimal("0.000000")
+
+
+def test_a_statement_only_model_is_missing_from_the_ledger_not_unbilled() -> None:
+    """3.000000 billed for a model with no ledger row at all is money the ledger does
+    not explain — the ``missing_from_ledger`` bucket — and never the unbilled one."""
+    variance = reconcile_invoice(
+        [],
+        invoice(line("gpt-4.1", charged_usd="3.000000", categories=openai_categories(1_000_000, 0))),
+        CATALOG,
+    )
+
+    coverage = coverage_of(variance)
+
+    assert coverage.events == 0
+    assert coverage.statement_total_usd == Decimal("3.000000")
+    assert coverage.missing_from_ledger_usd == Decimal("3.000000")
+    assert coverage.unresolved_usd == Decimal("3.000000")
+    assert coverage.unbilled_usd == Decimal("0.000000")
+
+
+def test_a_model_name_that_differs_only_in_case_is_a_dispute_and_never_netted() -> None:
+    """``GPT-4.1`` on the statement and ``gpt-4.1`` in the ledger are reported as a
+    pair, and the two sides are kept as separate dollars: 3.000000 missing from the
+    ledger and 2.000000 unbilled, not a single netted 1.000000."""
+    variance = reconcile_invoice(
+        [event(1, model="gpt-4.1", input_tokens=1_000_000)],
+        invoice(line("GPT-4.1", charged_usd="3.000000", categories=openai_categories(1_000_000, 0))),
+        CATALOG,
+    )
+
+    coverage = coverage_of(variance)
+
+    assert coverage.suspected_disputes == (("GPT-4.1", "gpt-4.1"),)
+    assert coverage.missing_from_ledger_usd == Decimal("3.000000")
+    assert coverage.unbilled_usd == Decimal("2.000000")
+    assert {row.model for row in coverage.rows} == {"GPT-4.1", "gpt-4.1"}
+
+
+def test_a_statement_suffix_this_module_does_not_read_is_refused_by_name(tmp_path: Path) -> None:
+    path = tmp_path / "statement.txt"
+    path.write_text("date,model\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"\.txt"):
+        reconcile_statement(path, [])
+
+
+def test_coverage_takes_a_reconciliation_and_refuses_anything_else() -> None:
+    with pytest.raises(TypeError, match="InvoiceVariance"):
+            coverage_of({"invoice_usd": "1.000000"})  # type: ignore[arg-type]
+
+
+def test_the_coverage_markdown_states_its_denominator_and_its_scope() -> None:
+    coverage = coverage_of(
+        reconcile_invoice(
+            [event(1, model="gpt-4o", input_tokens=1_000_000)],
+            invoice(line("gpt-4o", charged_usd="2.750000", categories=openai_categories(1_000_000, 0))),
+            CATALOG,
+        )
+    )
+    text = coverage.to_markdown()
+    payload = coverage.to_dict()
+
+    assert text.startswith("## Statement coverage")
+    assert "**token spend:**" in text
+    assert COVERAGE_SCOPE in text
+    assert payload["scope"] == COVERAGE_SCOPE
+    # A variance row is unresolved *in full*: the 0.250000 is the explanation, not a
+    # discount from it. Nothing is resolved, so the share is a literal zero.
+    assert payload["unresolved_usd"] == "2.750000"
+    assert payload["coverage_pct"] == "0.0000"
+    assert NON_TOKEN_BUCKET not in payload

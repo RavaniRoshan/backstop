@@ -11,6 +11,37 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### Coverage: what share of the bill the ledger explains
+
+- **`backstop reconcile` now reports a coverage denominator**, not just a
+  variance table. `coverage_of(variance)` returns a `StatementCoverage` whose
+  five buckets — matched, within tolerance, variance rows, missing from the
+  ledger and the statement's non-token money — partition the statement total
+  exactly, enforced in `__post_init__` so the type cannot be constructed
+  otherwise. `token_total_usd` is the denominator, `resolved_usd` /
+  `unresolved_usd` split it, and `coverage_pct` is `absent` rather than `0.00%`
+  when the statement billed no token spend.
+- **Credits, tax and other charges are their own bucket, and distinct.** The
+  statement's non-token money is read by `cost_type`, subtracted from the
+  denominator, and partitioned into `credit_usd`, `tax_usd` and
+  `other_non_token_usd`. A promo credit is no longer reported as an accounting
+  gap, and a credit never hides a tax. A model row can carry both kinds of
+  money; its token money is its total minus the non-token lines naming it.
+- **Unbilled stays outside the partition.** A model the ledger priced and the
+  statement does not bill is `unbilled_usd`; it is not a share of a bill it is
+  absent from and is never netted against the rows that are on it.
+- **`reconcile_statement(path, events)` is the one call a finance reader
+  needs.** It dispatches `.csv` and `.json` by suffix, refuses any other by
+  name, and returns the coverage. A CSV `currency` column that is not the
+  ledger's currency is refused by name instead of being read as dollars.
+- **The unresolved dollars are explained, not just totalled**: a stale rate
+  (equal token counts, different money), rows that are not comparable like for
+  like, and names differing only in spelling — a suspected dispute, reported as
+  a pair and never merged.
+- **A real partner statement is still the external step.** Every figure the
+  path produced here came from a synthetic statement; `KNOWN_LIMITATIONS.md`
+  records that, and no code path claims otherwise.
+
 ### A pilot packet, and the ledger's cost measured
 
 - **`docs/pilot.md` is the document a reviewer is handed.** It answers what

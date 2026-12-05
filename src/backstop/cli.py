@@ -1489,6 +1489,7 @@ def _run_reconcile(args: argparse.Namespace) -> int:
         variance = ledger_reconcile.reconcile_invoice(
             events, invoice, tolerance_usd=tolerance_usd, tolerance_pct=tolerance_pct
         )
+        coverage = ledger_reconcile.coverage_of(variance)
         budget = ledger_reconcile.measure_error_budget(
             events, (invoice,), tolerance_usd=tolerance_usd, tolerance_pct=tolerance_pct
         )
@@ -1499,6 +1500,7 @@ def _run_reconcile(args: argparse.Namespace) -> int:
 
     if args.json:
         payload = variance.to_dict()
+        payload["coverage"] = coverage.to_dict()
         payload["error_budget"] = budget.to_dict()
         payload["ledger"] = read.to_dict()
         payload["invoice"] = invoice.to_dict()
@@ -1526,6 +1528,7 @@ def _run_reconcile(args: argparse.Namespace) -> int:
             "## Reconciliation",
             "",
             variance.to_markdown_body(),
+            coverage.to_markdown(),
             budget.to_markdown(),
         ]
     )

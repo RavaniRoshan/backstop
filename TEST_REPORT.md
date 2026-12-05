@@ -3,6 +3,23 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Statement coverage — 2026-12-05
+
+| Check | Result |
+|---|---|
+| `PYTHONPATH=src python3 -m pytest tests/test_reconcile.py -o addopts="" -q` | 69 passed |
+| `PYTHONPATH=src python3 -m pytest tests/test_cli.py -o addopts="" -q` | 74 passed |
+| `PYTHONPATH=src python3 -m backstop.cli reconcile --demo` | both coverage blocks render; openai statement 29.781100 / token 29.781100 / resolved 0.040000 (0.1343%) / unresolved 29.741100; the five buckets sum to the total |
+| `PYTHONPATH=src python3 -m backstop.cli reconcile --ledger … --invoice …` | coverage block after the variance table; JSON carries `coverage` with `resolved_usd` 4.000000, `unresolved_usd` 2.750000, `coverage_pct` 59.2593 |
+
+What item J adds: `StatementCoverage`, `coverage_of` and `reconcile_statement`,
+a `currency` column check on the CSV parser, the coverage block in the CLI and
+the demo, and eleven tests over hand-computed figures — a statement-only model,
+a credit+tax+web-search statement where none of the non-token money counts as
+unresolved, a case-only name difference reported as a suspected dispute and
+never netted, and the suffix refusal. The partner statement remains the external
+step, recorded in `KNOWN_LIMITATIONS.md`.
+
 ## Pilot packet — 2026-12-05
 
 | Check | Result |
