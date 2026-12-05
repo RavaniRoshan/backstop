@@ -594,8 +594,10 @@ See [docs/benchmarks.md](docs/benchmarks.md).
 | [docs/dashboard.md](docs/dashboard.md) | The built-in dashboard |
 | [demos/real_world/README.md](demos/real_world/README.md) | Five production failures reproduced against the live dashboard |
 | [docs/benchmarks.md](docs/benchmarks.md) | How the overhead numbers are measured |
-| [docs/benchmark-results-2026-10-20.md](docs/benchmark-results-2026-10-20.md) | The current committed overhead snapshot, with its conditions |
+| [docs/benchmark-results-2026-12-05.md](docs/benchmark-results-2026-12-05.md) | The current committed overhead snapshot, ledger off and on, with its conditions |
+| [docs/benchmark-results-2026-10-20.md](docs/benchmark-results-2026-10-20.md) | The superseded snapshot, kept for history |
 | [docs/benchmark-results-2026-07-20.md](docs/benchmark-results-2026-07-20.md) | The superseded snapshot, kept for history |
+| [docs/pilot.md](docs/pilot.md) | The pilot packet: data flow, exclusions, failure behaviour, versions, rollback, support |
 | [docs/compatibility.md](docs/compatibility.md) | The SDK version matrix, and what is not supported |
 | [docs/sdk-matrix.md](docs/sdk-matrix.md) | Which SDK versions CI actually proves |
 | [docs/concurrency.md](docs/concurrency.md) | The GIL ceiling, and when to reach for a proxy |

@@ -42,6 +42,8 @@ export const releases: Release[] = [
       "This changelog page: the release timeline, linked to the notes committed in the repository.",
       "A streamed request settles once at its final usage: the dispatch estimate and the terminal record are folded by the export, the reconciliation, the detector and the CLI, with a status that says whether the usage was complete, cancelled, partial or missing.",
       "A guarded OpenAI Agents SDK recipe: one wrapped client, a run label, and a denied call stopped before dispatch — proven offline against a mock provider, with the version pinned.",
+      "A pilot packet (`docs/pilot.md`) a reviewer can act on: what leaves the process, the excluded scopes, the fail-closed behaviour when Redis is unreachable, supported versions, the rollback boundary, and the support terms.",
+      "The release now attaches a signed SBOM alongside the artifacts, and the ledger's own cost is published with it off and on (roughly 0.13–0.14 ms per request in the dated fixture).",
     ],
     href: `${notes}#unreleased`,
   },

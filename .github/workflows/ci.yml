@@ -420,13 +420,17 @@ jobs:
           for artifact in dist/*; do
             cosign sign-blob --yes --bundle "${artifact}.sigstore.json" "$artifact"
           done
+          # The SBOM is not a package, so it stays out of dist/ — PyPI must
+          # not receive it — but a release that ships provenance should ship
+          # its bill of materials, signed by the same identity.
+          cosign sign-blob --yes --bundle sbom.spdx.json.sigstore.json sbom.spdx.json
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           gh release create "${{ github.ref_name }}" \
             --repo "${{ github.repository }}" \
             --notes "Backstop ${{ github.ref_name }}" \
-            dist/*
+            dist/* sbom.spdx.json sbom.spdx.json.sigstore.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish to PyPI

@@ -195,6 +195,12 @@
       },
       {
         "kind": "page",
+        "label": "Backstop control-path overhead, ledger off and on — 2026-12-05",
+        "pageId": "filesystem:benchmark-results-2026-12-05.md",
+        "route": "/docs/benchmark-results-2026-12-05"
+      },
+      {
+        "kind": "page",
         "label": "Benchmarks",
         "pageId": "filesystem:benchmarks.md",
         "route": "/docs/benchmarks"
@@ -240,6 +246,12 @@
         "label": "Integrations",
         "pageId": "filesystem:integrations.md",
         "route": "/docs/integrations"
+      },
+      {
+        "kind": "page",
+        "label": "Pilot packet",
+        "pageId": "filesystem:pilot.md",
+        "route": "/docs/pilot"
       },
       {
         "kind": "page",
@@ -386,6 +398,27 @@
       "path": "/docs/benchmark-results-2026-10-20",
       "published": null,
       "title": "Backstop control-path overhead — 2026-10-20",
+      "version": "",
+      "versionAlternates": []
+    },
+    {
+      "alternates": [],
+      "collection": "docs",
+      "description": null,
+      "draft": false,
+      "editUrl": null,
+      "entryId": "benchmark-results-2026-12-05.md",
+      "fallback": false,
+      "hidden": false,
+      "hreflang": [],
+      "id": "filesystem:benchmark-results-2026-12-05.md",
+      "indexable": true,
+      "lastModified": null,
+      "locale": "",
+      "monolingual": false,
+      "path": "/docs/benchmark-results-2026-12-05",
+      "published": null,
+      "title": "Backstop control-path overhead, ledger off and on — 2026-12-05",
       "version": "",
       "versionAlternates": []
     },
@@ -575,6 +608,27 @@
       "path": "/docs/ledger",
       "published": null,
       "title": "The Spend Ledger",
+      "version": "",
+      "versionAlternates": []
+    },
+    {
+      "alternates": [],
+      "collection": "docs",
+      "description": null,
+      "draft": false,
+      "editUrl": null,
+      "entryId": "pilot.md",
+      "fallback": false,
+      "hidden": false,
+      "hreflang": [],
+      "id": "filesystem:pilot.md",
+      "indexable": true,
+      "lastModified": null,
+      "locale": "",
+      "monolingual": false,
+      "path": "/docs/pilot",
+      "published": null,
+      "title": "Pilot packet",
       "version": "",
       "versionAlternates": []
     },

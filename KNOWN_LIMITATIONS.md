@@ -20,6 +20,8 @@ is now covered by `tests/test_redis_budget.py` against a real server in the
 | **The OpenAI Agents SDK adapter is proven offline, not against a live provider.** The wrap, the run label, the before-dispatch denial and the sibling behaviour are all exercised in `tests/test_openai_agents_adapter.py` against a mock transport, at `openai-agents` 0.26.2 only. | A live run could differ in ways the mock does not model — tracing exports, retries, or a provider usage shape — and no other SDK version is claimed. | adapters | When a consented live Agents SDK run is recorded (needs a funded key; not planned in CI) |
 | **The statement importer has never been validated against a real invoice.** | Reconciliation and chargeback figures are engineering estimates, not billing. An item priced at zero and an unpriced item are kept distinct, but coverage is not proven against a provider statement. | ledger | After one consented partner statement is reconciled end to end (audit item J) |
 | **The playground-to-proof claim has not been measured with human testers.** The console playground now links to the released wheel's keyless proof and the exact four-line diff, labelled simulation versus observed, but "four of five first-time testers finish the proof unaided in ten minutes" is a target. No five-person session has been run. | The activation rate is unknown; the bridge itself is shipped and testable. | docs, web | After five first-time testers are observed completing `backstop verify` |
+| **A hold taken in Redis is never reaped if Redis fails before settlement.** If the server is lost after a reservation and before the commit, the commit raises, the stale hold stays in the hash, and a restored Redis still counts it against the ceiling. Nothing reconciles it automatically. | A shared dollar or token budget can read low after a Redis incident until an operator expires or clears the stale fields; it never over-reports available money. | runtime | When a hold carries an expiry or a reconciliation pass exists |
+| **A Redis failure surfaces as the Redis client's exception, not a Backstop one.** The shared backend does not wrap a connection error, so application code that catches only `BudgetExceededError` will not catch an unavailable Redis. | The request is not dispatched (fail-closed), but the error type is an implementation detail the caller has to know. | runtime | When the shared backend wraps infrastructure failures in a named Backstop error |
 | **`mypy` does not gate CI.** The step runs with `|| true`. | Type errors are reported but cannot fail a build. | CI | When the annotation backlog is small enough to gate on |
 | **No live provider call runs in CI.** | Enforcement-error propagation and pricing are proven against mock transports and the bundled catalog, not against a provider. | runtime | Not planned: a live call in CI would need a funded key and a stable cost |
 
@@ -36,6 +38,11 @@ These are design decisions, not gaps.
   snapshot (`GET /api/snapshot`) and the console renders it. There is no
   control-plane mutation API, so no budget, policy or provider edit is sent
   anywhere. Settings label every control as browser-local.
+- **Enforcement fails closed when shared state is unreachable.** A budget the
+  process cannot verify is not spent: an unavailable Redis raises before
+  dispatch rather than falling back to a local counter. There is deliberately
+  no fail-open switch, and unavailability is not silently reported as a budget
+  denial. See [docs/pilot.md](pilot.md#3-when-redis-is-unavailable).
 - **Live telemetry is opt-in.** The console connects to a runtime the operator
   names in the connect dialog; the endpoint and bearer token are stored in
   `localStorage` (`backstop-console-endpoint`, `backstop-console-token`) and

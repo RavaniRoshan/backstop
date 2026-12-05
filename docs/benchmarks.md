@@ -106,17 +106,23 @@ Report the conditions alongside any number, per the rules above.
 
 ## Latest Snapshot
 
-See [`benchmark-results-2026-10-20.md`](benchmark-results-2026-10-20.md) for
-the current committed local benchmark snapshot.
+See [`benchmark-results-2026-12-05.md`](benchmark-results-2026-12-05.md) for
+the current committed snapshot: the same fixture measured with the spend ledger
+**off** and **on**, three runs each, so the ledger's share is a measurement.
 
 Regenerate it with:
 
 ```bash
-PYTHONPATH=src python3 benchmarks/local_overhead.py --requests 2000
+PYTHONPATH=src python3 benchmarks/local_overhead.py --requests 2000 --ledger off
+PYTHONPATH=src python3 benchmarks/local_overhead.py --requests 2000 --ledger on
 ```
 
 which prints the table **and** the environment it was measured in — the host,
-the OS, the interpreter, the package versions, and both payload sizes. Copy
-the output into a dated `docs/benchmark-results-<date>.md` and commit it, so a
-regeneration is a diff you review rather than a silent update of the existing
-snapshot.
+the OS, the interpreter, the package versions, the ledger setting and both
+payload sizes. Copy the output into a dated `docs/benchmark-results-<date>.md`
+and commit it, so a regeneration is a diff you review rather than a silent
+update of the existing snapshot.
+
+[`benchmark-results-2026-10-20.md`](benchmark-results-2026-10-20.md) is kept as
+history. It measured the default (ledger off) only, on a different host, with
+older SDKs; its figures are not comparable to the newer pair.

@@ -64,6 +64,7 @@ class Result:
     requests: int
     payloads: list[PayloadResult]
     environment: dict[str, Any]
+    ledger: bool = False
 
 
 class MockProvider:
@@ -102,7 +103,7 @@ def _body(index: int, payload_bytes: int) -> dict:
     return base
 
 
-def _measure(payload_bytes: int, requests: int) -> PayloadResult:
+def _measure(payload_bytes: int, requests: int, ledger: bool = False) -> PayloadResult:
     direct_provider = MockProvider()
     direct_client = httpx.Client(
         transport=httpx.MockTransport(direct_provider.handle),
@@ -117,6 +118,7 @@ def _measure(payload_bytes: int, requests: int) -> PayloadResult:
             max_concurrency=64,
             retry_max_attempts=1,
             circuit_min_requests=requests + 1,
+            ledger_enabled=ledger,
         ),
     )
     backstop_client = httpx.Client(
@@ -207,14 +209,25 @@ def main() -> int:
         default=0,
         help="measure one payload size instead of both (0 measures both)",
     )
+    parser.add_argument(
+        "--ledger",
+        choices=("off", "on"),
+        default="off",
+        help=(
+            "record a priced spend event per request (default off: the overlay "
+            "the product ships). 'on' measures what the ledger costs."
+        ),
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
+    ledger = args.ledger == "on"
     sizes = (args.payload_bytes,) if args.payload_bytes else PAYLOAD_SIZES
     result = Result(
         requests=args.requests,
-        payloads=[_measure(size, args.requests) for size in sizes],
+        payloads=[_measure(size, args.requests, ledger) for size in sizes],
         environment=environment(),
+        ledger=ledger,
     )
 
     if args.json:
@@ -235,6 +248,7 @@ def print_markdown(result: Result) -> None:
     )
     print(f"- Packages: {packages or '(none installed)'}")
     print("- Transport: local `httpx.MockTransport`, no network")
+    print(f"- Spend ledger: {'on' if result.ledger else 'off'}")
     print()
     print("| Payload | Direct p50 | Backstop p50 | Overhead p50 | Overhead p95 | Overhead p99 |")
     print("|---|---:|---:|---:|---:|---:|")

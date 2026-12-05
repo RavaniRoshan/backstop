@@ -11,6 +11,30 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### A pilot packet, and the ledger's cost measured
+
+- **`docs/pilot.md` is the document a reviewer is handed.** It answers what
+  leaves the process per path, which scopes are explicitly out (accepted work,
+  unpriced models, tool spend, invoices, TypeScript), what happens when Redis is
+  unreachable (the Redis client's error propagates — enforcement fails closed,
+  and there is no fail-open switch), supported versions, the upgrade and
+  rollback boundary for ledger `v1.0`/`v1.1`, how to verify SBOM, provenance and
+  signatures, the measured overhead, and the support terms.
+- **The release now carries an SBOM, signed like the artifacts.** The `build`
+  job signs `sbom.spdx.json` with `cosign sign-blob` and attaches the document
+  and its bundle to the GitHub release, so a reviewer can check inventory and
+  provenance from the same tag. The SBOM stays out of `dist/` so PyPI does not
+  receive it.
+- **Overhead is published with the ledger both off and on.**
+  `benchmarks/local_overhead.py --ledger on|off` and
+  `docs/benchmark-results-2026-12-05.md` give the medians, the payloads, the
+  fixture and the environment; the ledger adds roughly 0.13–0.14 ms per request
+  in that fixture, reported separately from the transport delta.
+- **Three more limitations are recorded, not hidden.** A Redis hold that is
+  never reaped, a Redis failure arriving as the client's own exception type
+  rather than a Backstop error, and a pre-existing `mypy` failure; the
+  deliberate fail-closed contract is now stated as a contract.
+
 ### From the playground to the real proof
 
 - **The console playground now hands a visitor the real edit.** Under the

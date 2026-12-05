@@ -3,6 +3,23 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Pilot packet — 2026-12-05
+
+| Check | Result |
+|---|---|
+| `PYTHONPATH=src python3 benchmarks/local_overhead.py --requests 2000 --ledger off` (×3) | 94 B p50 median **0.1196 ms**, 4 KB p50 median **0.1259 ms** |
+| `PYTHONPATH=src python3 benchmarks/local_overhead.py --requests 2000 --ledger on` (×3) | 94 B p50 median **0.2550 ms**, 4 KB p50 median **0.2696 ms**; ledger share ≈ 0.13–0.14 ms |
+| `ruff check src/ tests/ benchmarks/` | All checks passed |
+| `git diff --stat` on `.github/workflows/ci.yml` | `build` job signs `sbom.spdx.json` and attaches it plus its bundle to the release; SBOM kept out of `dist/` |
+
+What item I adds: `docs/pilot.md` (data flow per path, excluded scopes,
+fail-closed Redis behaviour, versions, upgrade/rollback, provenance commands,
+overhead, support terms), `docs/benchmark-results-2026-12-05.md` (ledger off and
+on), the `--ledger` flag on `benchmarks/local_overhead.py`, and three new rows
+plus one stated contract in `KNOWN_LIMITATIONS.md`. The external steps — a
+partner-verified install on their infrastructure, a real failover drill — remain
+recorded, not claimed.
+
 ## Playground bridge — 2026-12-05
 
 | Check | Result |

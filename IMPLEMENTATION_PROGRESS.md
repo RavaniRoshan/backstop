@@ -19,6 +19,27 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 
 Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
+## Pilot packet — 2026-12-05
+
+- **`docs/pilot.md`** answers what a reviewer asks before a supervised pilot:
+  which bytes leave the process per path (provider calls, ledger, Redis
+  counters, webhook payload, audit sink, Prometheus/OTel, read-only
+  dashboard); which scopes are explicitly out; that an unreachable Redis fails
+  closed by propagating the client's error and that there is no fail-open
+  switch; the supported Python, SDK and OS versions; the `v1.0`/`v1.1` ledger
+  downgrade boundary; the `cosign verify-blob` and `gh attestation verify`
+  commands; the measured overhead; and the MIT, best-effort, no-SLA terms.
+- **Overhead is now measured with the ledger off and on.**
+  `benchmarks/local_overhead.py` gained `--ledger {off,on}` and reports the
+  setting in its Markdown; `docs/benchmark-results-2026-12-05.md` records three
+  alternating runs per setting with host, packages, payloads and fixture. The
+  ledger roughly doubles the control-path p50 on this host (0.12 → 0.26 ms at
+  94 B), which is why it stays opt-in.
+- **The release carries a signed SBOM.** The `build` job signs
+  `sbom.spdx.json` with `cosign sign-blob` and attaches the document and its
+  bundle to the GitHub release; the SBOM stays out of `dist/` so PyPI is
+  unaffected. `MAINTAINERS.md`'s post-tag checklist now lists it.
+
 ## Playground to proof — 2026-12-05
 
 - The console playground's "Take it to a real wrapper" panel carries the edit,

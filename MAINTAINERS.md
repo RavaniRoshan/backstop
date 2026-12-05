@@ -141,8 +141,8 @@ After the tag:
 
 1. Watch the run to green: `gh run list --limit 3`, then
    `gh run view <id> --json status,conclusion,jobs`.
-2. Check the GitHub release lists both artifacts and their `.sigstore.json`
-   bundles.
+2. Check the GitHub release lists both artifacts, their `.sigstore.json`
+   bundles, and `sbom.spdx.json` plus `sbom.spdx.json.sigstore.json`.
 3. Check PyPI shows the new version and that `pip install backstop-ai==X.Y.Z`
    works in an empty virtualenv.
 4. Confirm the site's `/changelog/` shows the release with the correct date.

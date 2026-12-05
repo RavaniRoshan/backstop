@@ -46,14 +46,17 @@ queue is better than a rejection, and how much a guardrail is allowed to cost.
 
 ## Operations
 
+- **[Pilot packet](pilot.md)** — what a reviewer needs before a pilot: what data
+  leaves the process, the excluded scopes, Redis behaviour, supported versions,
+  upgrade and rollback, contact and support terms.
 - **[The built-in dashboard](dashboard.md)** — a dependency-free view of the
   process you are already running.
 - **[Budget alerts](alerts.md)** — telling someone before the ceiling, not
   after.
 - **[Benchmarks](benchmarks.md)** — how the overhead numbers are measured, and
   the conditions they were measured under.
-- **[Benchmark results](benchmark-results-2026-10-20.md)** — the current
-  committed snapshot.
+- **[Benchmark results](benchmark-results-2026-12-05.md)** — the current
+  committed snapshot, ledger off and on.
 - **[Threat model](threat-model.md)** — what Backstop trusts, what it does
   not, and where its limits are.
 
