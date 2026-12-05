@@ -13,20 +13,16 @@ and fails when the two disagree.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
+from _repo import repo_text
 
 from backstop import capabilities
 from backstop.extract import declared_output_tokens
 
-WORKFLOW = (
-    Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml"
-)
-
 
 def _workflow() -> str:
-    return WORKFLOW.read_text(encoding="utf-8")
+    return repo_text(".github/workflows/ci.yml")
 
 
 def _quoted_list(text: str, key: str) -> set[str]:

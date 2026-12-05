@@ -96,6 +96,11 @@ exclude = [
   "/wedge-test-fixture",
   "/.github",
   "/ts",                       # published to npm separately, from its own tree
+  # The website. It documents this package; it is not part of it, and shipping
+  # it meant a 12MB sdist carrying the whole Astro app plus a 4.5MB hero image
+  # twice — once in docs/assets, once in the copy the site build makes of it.
+  "/web",
+  "/docs/assets",              # screenshots: read them on GitHub or the site
   # The stale GIF pipeline. Its outputs are gone; see usecases/_build/media/.
   "/usecases/_build/__pycache__",
   "/usecases/_build/render.py",

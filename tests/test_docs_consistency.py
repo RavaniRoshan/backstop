@@ -44,6 +44,11 @@ _PINNED = re.compile(r"backstop[-_]ai(?:\[[a-z,]+\])?==(\d+\.\d+\.\d+)")
 #: A GitHub release tag, as it appears in "the vX.Y.Z GitHub Release".
 _TAG = re.compile(r"\bv(\d+\.\d+\.\d+)\b")
 
+#: Trees the sdist does not ship (see ``[tool.hatch.build.targets.sdist]``).
+#: A link into one of them resolves in the repository and nowhere else, so its
+#: absence from an unpacked archive is not a broken link.
+_UNSHIPPED = ("web", "ts", "docs/assets", "videos", "research", ".github")
+
 
 def _read(rel: str) -> str:
     return (REPO / rel).read_text(encoding="utf-8")
@@ -169,5 +174,15 @@ def test_no_document_points_at_a_file_that_does_not_exist() -> None:
                 continue
             resolved = (source.parent / target).resolve()
             if not resolved.exists():
+                relative = (
+                    resolved.relative_to(REPO).as_posix()
+                    if resolved.is_relative_to(REPO)
+                    else ""
+                )
+                if any(
+                    relative == tree or relative.startswith(f"{tree}/")
+                    for tree in _UNSHIPPED
+                ):
+                    continue
                 broken.append(f"{source.relative_to(REPO)} -> {target}")
     assert not broken, "links to files that do not exist:\n" + "\n".join(broken)

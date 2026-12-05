@@ -14,9 +14,17 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 SITE = Path(__file__).resolve().parents[1] / "web" / "apps" / "site"
 SRC = SITE / "src"
 PUBLIC = SITE / "public"
+
+#: The site is a repository tree, not part of the sdist; there is nothing to
+#: inspect inside the archive.
+pytestmark = pytest.mark.skipif(
+    not SITE.is_dir(), reason="the web workspace is not part of the sdist"
+)
 
 #: A root-relative reference to an asset the site ships: ``src="/x.svg"``,
 #: ``href='/x.png'``, or a JSON value such as ``"dark": "/mark.svg"``.

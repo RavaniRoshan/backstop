@@ -11,6 +11,24 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### A 727 KB sdist instead of a 12 MB one
+
+- **The sdist no longer ships the website.** `[tool.hatch.build.targets.sdist]`
+  now excludes `web/` and `docs/assets/`. The archive had grown to
+  12,029,679 bytes because it carried the whole Astro workspace — including
+  `web/apps/site/public/docs/assets/`, a build-time copy of `docs/assets/`, so a
+  4.5 MB hero image was in the tarball twice. The same archive is now 727,371
+  bytes: the code, the tests, the prose, the proofs — everything a reader or a
+  contributor needs, and nothing a `pip install` never reads.
+- **Tests whose subject is the repository now skip inside an sdist, with a
+  reason.** `tests/_repo.py` centralises the check; the CI-workflow, npm-version
+  and site-asset tests use it, and the docs-link check ignores links into trees
+  the archive does not ship. In a checkout nothing skips. The sdist's own copy of
+  the suite runs 1,520 tests with 0 failures and 31 skips (the 14 Redis tests plus
+  9 whose subject is `web/`, `ts/` or `.github/`).
+- Verified end to end: the trimmed sdist builds, its wheel installs into an empty
+  environment, and `backstop verify --strict` reports 8/8 checks passed.
+
 ### Maintainer handover
 
 - **`MAINTAINERS.md`** states who decides what, how a maintainer is added (a named

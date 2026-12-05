@@ -3,6 +3,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from _repo import repo_text
+
 import backstop
 
 repo_root = next(
@@ -28,8 +30,7 @@ def test_install_sh_has_checksum_block():
 
 
 def test_install_sh_has_cosign_step_in_ci():
-    with open(repo_root.joinpath(".github/workflows/ci.yml"), "r", encoding="utf-8") as fh:
-        content = fh.read()
+    content = repo_text(".github/workflows/ci.yml")
     assert "cosign" in content
     assert "slsa-framework" in content or "SLSA" in content
     assert "sbom" in content.lower() or "SBOM" in content

@@ -19,6 +19,40 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 
 Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
+## Shared money path and maintainer handover — 2026-12-05
+
+Three commits, in order:
+
+- **`c9b3bed` — CI builds the web workspace before typechecking it.** The site
+  job was installing with `package-lock.json` from `site/`, a tree that no longer
+  exists; it now runs against `web/pnpm-lock.yaml`, and the asset test checks the
+  marks `web/apps/site` actually references.
+- **`e217ff1` — the shared budget is exercised against a real Redis.**
+  `tests/test_redis_budget.py` runs 14 tests against `redis:7` (hold versus
+  charge settlement, interleaved completions, zero-cost completion, an overrun
+  that is recorded rather than clamped, two backends sharing one ceiling,
+  concurrent admission through a thread barrier, USD refusal that does not strand
+  a token hold, transport integration, a failed request, the async path, and a
+  restarted worker inheriting the ceiling). A new CI job `shared-budget` provides
+  the service and **fails when the file skips**, and `build` needs it.
+- **`709f035` — handover documentation.** `MAINTAINERS.md`, `CODEOWNERS`, a
+  rewritten `CONTRIBUTING.md` (setup, markers, both routes to a Redis, what each
+  CI job covers, the pull-request checklist), an updated PR template, and
+  `AGENTS.md` §8 pointing at both new documents.
+
+Verified locally with the pinned in-memory and real-Redis paths:
+`pytest -m "not perf"` 1,512 passed / 8 skipped; the Redis file 14 passed against
+`127.0.0.1:6399` and 14 skipped against a dead port; `ruff check src/ tests/`
+clean; `backstop verify --strict` 8/8. CI run `47487394768` is green across 25
+jobs; only `publish to npm` is skipped, which it does without `NPM_TOKEN` on a
+non-tag build. The production Vercel deployment for `709f035` is Ready.
+
+A fourth change in this pass is packaging, not product: the sdist was 12 MB
+because it carried the entire web workspace and a duplicate of `docs/assets/`.
+It is now 727 KB, and the repository-wide tests skip with a reason inside an
+archive that does not contain their subject. Details and the end-to-end check
+are in `CHANGELOG.md`.
+
 ## Final craft audit — 2026-12-02
 
 - **One theme across every surface.** Site, docs and console now share

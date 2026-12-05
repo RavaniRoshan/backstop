@@ -25,6 +25,7 @@ import re
 from pathlib import Path
 
 import pytest
+from _repo import repo_text
 
 import backstop
 
@@ -43,14 +44,12 @@ def _installer_version() -> str:
 
 
 def _npm_version() -> str:
-    data = json.loads((ROOT / "ts" / "backstop" / "package.json").read_text(encoding="utf-8"))
+    data = json.loads(repo_text("ts/backstop/package.json"))
     return str(data["version"])
 
 
 def _npm_lockfile_version() -> str:
-    data = json.loads(
-        (ROOT / "ts" / "backstop" / "package-lock.json").read_text(encoding="utf-8")
-    )
+    data = json.loads(repo_text("ts/backstop/package-lock.json"))
     return str(data["version"])
 
 
