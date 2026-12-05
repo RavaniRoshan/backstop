@@ -49,7 +49,7 @@ non-tag build. The production Vercel deployment for `709f035` is Ready.
 
 A fourth change in this pass is packaging, not product: the sdist was 12 MB
 because it carried the entire web workspace and a duplicate of `docs/assets/`.
-It is now 727 KB, and the repository-wide tests skip with a reason inside an
+It is now 728 KB, and the repository-wide tests skip with a reason inside an
 archive that does not contain their subject. Details and the end-to-end check
 are in `CHANGELOG.md`.
 

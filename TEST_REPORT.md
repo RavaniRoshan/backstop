@@ -14,7 +14,7 @@ All results below were produced in this workspace against `web/dist` served by
 | `PYTHONPATH=src python3 -m backstop verify --strict` | 8 passed, 0 warn, 0 failed, 0 skipped; `Status: VERIFIED` |
 | `pytest tests/test_capability_contract.py -q` | 10 passed |
 | `yaml.safe_load(.github/workflows/ci.yml)` | 11 jobs; `build.needs` includes `shared-budget` |
-| `python3 -m build --sdist` | 727,371 bytes, from 12,029,679 before `web/` and `docs/assets/` were excluded |
+| `python3 -m build --sdist` | 728,862 bytes, from 12,029,679 before `web/` and `docs/assets/` were excluded |
 | The sdist's own suite (`pytest -m "not perf"` inside the unpacked archive) | **1,520 tests, 0 failures, 31 skipped**, exit 0 |
 | Wheel built from that sdist, installed into an empty environment | `backstop 0.8.0` at the venv's own `site-packages`; `python -m backstop verify --strict` → 8 passed, `Status: VERIFIED` |
 

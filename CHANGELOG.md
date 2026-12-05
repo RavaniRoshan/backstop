@@ -11,13 +11,13 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
-### A 727 KB sdist instead of a 12 MB one
+### A 728 KB sdist instead of a 12 MB one
 
 - **The sdist no longer ships the website.** `[tool.hatch.build.targets.sdist]`
   now excludes `web/` and `docs/assets/`. The archive had grown to
   12,029,679 bytes because it carried the whole Astro workspace — including
   `web/apps/site/public/docs/assets/`, a build-time copy of `docs/assets/`, so a
-  4.5 MB hero image was in the tarball twice. The same archive is now 727,371
+  4.5 MB hero image was in the tarball twice. The same archive is now 728,862
   bytes: the code, the tests, the prose, the proofs — everything a reader or a
   contributor needs, and nothing a `pip install` never reads.
 - **Tests whose subject is the repository now skip inside an sdist, with a
