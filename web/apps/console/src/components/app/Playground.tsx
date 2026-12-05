@@ -165,13 +165,8 @@ export function Playground() {
     setVisible((value) => Math.min(total, value + 1));
   }, [total]);
 
-  const snippet = `from openai import OpenAI
-from backstop import Backstop
-
-client = Backstop.wrap(
-    OpenAI(),
-    budget=${budgetLiteral(config.budgetTokens)},
-)`;
+  const proof = `pip install "backstop-ai"
+backstop verify`;
 
   function update(key: keyof SimConfig, value: number) {
     interacted.current = true;
@@ -415,16 +410,77 @@ client = Backstop.wrap(
 
         <section className="app-panel" aria-labelledby="play-code-title">
           <header className="app-panel-head">
-            <h2 id="play-code-title">Matching configuration</h2>
-            <span>Python</span>
+            <h2 id="play-code-title">Take it to a real wrapper</h2>
+            <span>Observed · no key</span>
           </header>
           <div className="app-panel-body">
-            <pre className="play-code">
-              <code>{snippet}</code>
+            <p className="play-code-note">
+              The simulation above is a browser model. This is the whole edit
+              to run the same ceiling on the real SDK — three changed lines in
+              the client factory:
+            </p>
+            <pre className="play-code play-code--diff" aria-label="Client factory diff">
+              <code>
+                <span className="play-diff-line is-context">
+                  {" from openai import OpenAI"}
+                </span>
+                <span className="play-diff-line is-add">
+                  {"+from backstop import Backstop, BudgetExceededError"}
+                </span>
+                <span className="play-diff-line is-del">
+                  {"-client = OpenAI()"}
+                </span>
+                <span className="play-diff-line is-add">
+                  {`+client = Backstop.wrap(OpenAI(), budget=${budgetLiteral(config.budgetTokens)})`}
+                </span>
+                <span className="play-diff-line is-context">
+                  {" # every existing call site stays as it is"}
+                </span>
+              </code>
             </pre>
             <p className="play-code-note">
-              The simulation applies the same ceiling in the browser. Real
-              enforcement happens in the wrapped client.
+              And one handler where the run ends, so a denial stops that run
+              instead of the process. If you already catch{" "}
+              <code>OpenAIError</code>, nothing changes:{" "}
+              <code>BudgetExceededError</code> is a subclass.
+            </p>
+            <pre className="play-code play-code--diff" aria-label="Catch site diff">
+              <code>
+                <span className="play-diff-line is-context">{" try:"}</span>
+                <span className="play-diff-line is-context">
+                  {"     response = client.chat.completions.create(...)"}
+                </span>
+                <span className="play-diff-line is-add">
+                  {"+except BudgetExceededError:"}
+                </span>
+                <span className="play-diff-line is-add">
+                  {"+    stop_the_run()  # the only other edit"}
+                </span>
+              </code>
+            </pre>
+
+            <p className="play-code-note">
+              <strong>Run the proof.</strong> The released wheel carries a
+              keyless check: ten calls through a 500-token budget against a
+              local mock transport, no key and no network. It proves the
+              mechanism, not this page&rsquo;s exact numbers — those are the
+              simulation&rsquo;s.
+            </p>
+            <pre className="play-code" aria-label="Keyless proof command">
+              <code>{proof}</code>
+            </pre>
+            <div className="play-actions">
+              <a className="app-segment-solo" href="/docs/quickstart/">
+                Quickstart: verify offline
+              </a>
+              <a className="app-segment-solo" href="/docs/install/">
+                Install and compatibility
+              </a>
+            </div>
+            <p className="play-code-note">
+              Both deny before dispatch. The simulation&rsquo;s arrival order
+              and slot model are not reproduced by the proof; compare the
+              decision, not the schedule.
             </p>
           </div>
         </section>

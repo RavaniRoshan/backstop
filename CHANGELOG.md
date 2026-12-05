@@ -11,6 +11,19 @@ All notable changes to Backstop should be documented in this file.
 
 ## [Unreleased]
 
+### From the playground to the real proof
+
+- **The console playground now hands a visitor the real edit.** Under the
+  sliders, "Take it to a real wrapper" shows the three changed lines in the
+  client factory and the one handler a call site needs, then the released
+  wheel's keyless proof (`pip install "backstop-ai"`, `backstop verify`). The
+  panel states which figures are the browser model's and which are observed SDK
+  decisions.
+- **The quickstart carries the evidence into a pull request.**
+  `docs/quickstart.md` §7 documents `backstop incident --fixture` and a
+  `$GITHUB_STEP_SUMMARY` step, and repeats that the fixture is labelled
+  `local-sdk-fixture`, never `observed-workload`.
+
 ### A guarded OpenAI Agents SDK run
 
 - **`backstop.adapters.openai_agents` guards the OpenAI Agents SDK.** The SDK

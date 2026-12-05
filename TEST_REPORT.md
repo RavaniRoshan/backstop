@@ -3,6 +3,25 @@
 All results below were produced in this workspace against `web/dist` served by
 `python3 -m http.server 3002`. Local-only numbers, not field data.
 
+## Playground bridge — 2026-12-05
+
+| Check | Result |
+|---|---|
+| `cd web && pnpm install --frozen-lockfile` | lockfile unchanged, install clean |
+| `cd web && pnpm -r typecheck` | Done for `@backstop/site` and `@backstop/console` |
+| `cd web && pnpm build` | 36 indexable pages, merged `web/dist` |
+| `cd web && pnpm verify` | `52 pages`, `35 required routes`, all internal links resolve |
+| `cd web && pnpm verify:workspace` | live `clean: 25 bundles carry no fixture sentinels`; demo `4 sentinel hits across 1 bundle` |
+| `PYTHONPATH=src python3 -m backstop incident --fixture` | Markdown report renders, source line says `local-sdk-fixture` |
+
+The playground panel now shows the client-factory diff with the visitor's own
+budget value, the one catch site, and `pip install "backstop-ai"` /
+`backstop verify`. Two labels keep the claims apart: the page header chip says
+`Browser model`, the panel chip says `Observed · no key`, and the panel states
+that its command proves the mechanism, not the simulation's numbers. The
+four-of-five first-run target is recorded in `KNOWN_LIMITATIONS.md` as
+unmeasured.
+
 ## Streamed money and the Agents SDK recipe — 2026-12-05
 
 | Check | Result |

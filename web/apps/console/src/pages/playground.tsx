@@ -7,7 +7,7 @@ export default function PlaygroundPage() {
       <PageHead
         eyebrow="Simulate"
         title="Runtime playground"
-        lede="Move the budget, load and failure sliders to watch admission decisions change. The model is deterministic and runs entirely in your browser."
+        lede="Move the budget, load and failure sliders to watch admission decisions change. The model is deterministic and runs entirely in your browser — and the panel below turns the same ceiling into a real, keyless wrapper run."
       >
         <span className="app-chip">Browser model</span>
       </PageHead>

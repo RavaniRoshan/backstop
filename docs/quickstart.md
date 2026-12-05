@@ -83,6 +83,35 @@ client = Backstop.wrap(
 )
 ```
 
+## 7. Put the evidence in a pull request
+
+`backstop incident --fixture` renders one deterministic scenario — the policy,
+the denied attempt, the dispatches that never happened, and the sibling run that
+kept going — as JSON or as Markdown:
+
+```bash
+backstop incident --fixture            # Markdown for a pull request or ticket
+backstop incident --fixture --json     # the versioned object behind it
+```
+
+To attach it to a GitHub Actions job, where the next reviewer already looks:
+
+```yaml
+- name: Budget incident report
+  run: |
+    pip install "backstop-ai"
+    backstop incident --fixture >> "$GITHUB_STEP_SUMMARY"
+```
+
+The report names its source. The fixture is labelled `local-sdk-fixture`: the
+decisions are real Backstop decisions, the provider is a mock. A real run has
+no public permalink and no collector yet; the CLI refuses to render one and
+label it as an observed workload.
+
+The [console playground](https://backstop-site-zeta.vercel.app/playground/)
+simulates the same decision model in the browser. Use this command — not the
+simulation — when you need observed behaviour.
+
 ---
 
 ## Next steps

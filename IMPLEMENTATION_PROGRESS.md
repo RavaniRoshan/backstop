@@ -19,6 +19,22 @@ Legend: `done` = shipped and verified in this workspace; `active` = being implem
 
 Routes verified in `web/dist`: 52 pages, 35 required routes, zero broken internal links.
 
+## Playground to proof — 2026-12-05
+
+- The console playground's "Take it to a real wrapper" panel carries the edit,
+  not just a description: the three changed client-factory lines with the
+  visitor's current budget, the one `except BudgetExceededError` site, and the
+  released wheel's keyless `backstop verify`. The panel labels which numbers
+  are the browser model's and which are observed, and says the proof tests the
+  mechanism rather than reproducing the simulation.
+- `docs/quickstart.md` gains §7: `backstop incident --fixture`, the
+  `$GITHUB_STEP_SUMMARY` job step, and the reminder that the fixture is
+  `local-sdk-fixture`, never an observed workload. The docs link the console
+  playground by its public URL because Blume base-prefixes `/docs`.
+- The human-test gate (four of five first-time testers in ten minutes) is
+  recorded in `KNOWN_LIMITATIONS.md` as a target; no usability session has been
+  run.
+
 ## Streamed money and the Agents SDK recipe — 2026-12-05
 
 - **`6a6e8d5` — a streamed request settles as one terminal spend record.**

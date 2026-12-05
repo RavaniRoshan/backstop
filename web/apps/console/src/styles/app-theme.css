@@ -1403,6 +1403,34 @@
   line-height: 1.5;
 }
 
+.play-code--diff {
+  padding: 10px 0;
+}
+
+.play-code--diff code {
+  display: block;
+}
+
+.play-diff-line {
+  display: block;
+  padding: 1px 15px;
+  white-space: pre;
+}
+
+.play-diff-line.is-add {
+  background: color-mix(in srgb, var(--success) 9%, transparent);
+  color: color-mix(in srgb, var(--success) 78%, var(--ink));
+}
+
+.play-diff-line.is-del {
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+  color: var(--muted);
+}
+
+.play-diff-line.is-context {
+  color: var(--muted);
+}
+
 @media (max-width: 1180px) {
   .play-grid,
   .play-grid--log {
